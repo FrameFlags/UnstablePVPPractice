@@ -40,8 +40,10 @@ public final class WorldTemplateManager {
         Path targetDir = savesDir.resolve(arena.save_name);
 
         if (Files.exists(targetDir.resolve("level.dat"))) {
-            LOGGER.info("[UVPP] Arena world already installed at {}", targetDir);
-            return true;
+            if (!backupLegacyWorld(targetDir)) {
+                LOGGER.info("[UVPP] Arena world already installed at {}", targetDir);
+                return true;
+            }
         }
 
         try {
@@ -58,6 +60,34 @@ public final class WorldTemplateManager {
             return true;
         } catch (Exception e) {
             LOGGER.error("[UVPP] Failed to create arena world {}: {}", arena.save_name, e.toString(), e);
+            return false;
+        }
+    }
+
+    /**
+     * Older builds shipped real maps under the same save names. Move such a
+     * world aside (never delete - it may hold a saved match with the player's
+     * original inventory) so the superflat arena can be created.
+     *
+     * @return true when a legacy world was moved away
+     */
+    private static boolean backupLegacyWorld(Path targetDir) {
+        Path levelPath = targetDir.resolve("level.dat");
+        try {
+            NbtCompound root = NbtIo.readCompressed(levelPath, NbtSizeTracker.ofUnlimitedBytes());
+            String levelName = root.getCompound("Data").getString("LevelName");
+            if (levelName.startsWith("Unstable PVP - ")) {
+                return false;
+            }
+            Path backup = targetDir.resolveSibling(targetDir.getFileName() + "_oldmap");
+            for (int i = 2; Files.exists(backup); i++) {
+                backup = targetDir.resolveSibling(targetDir.getFileName() + "_oldmap" + i);
+            }
+            Files.move(targetDir, backup);
+            LOGGER.info("[UVPP] Moved legacy arena world {} to {}", targetDir, backup);
+            return true;
+        } catch (Exception e) {
+            LOGGER.warn("[UVPP] Could not inspect {}: {}", levelPath, e.toString());
             return false;
         }
     }

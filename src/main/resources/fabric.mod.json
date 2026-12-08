@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "unstablepvppractice",
+  "version": "${version}",
+  "name": "Unstable PVP Practice",
+  "description": "Singleplayer level-select PvP practice: fight LAW soldiers, choose a kit, clear the arena.",
+  "authors": [
+    "FrameFlags"
+  ],
+  "contact": {},
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.frameflags.unstablepvppractice.UnstablePVPPractice"
+    ],
+    "client": [
+      "com.frameflags.unstablepvppractice.UnstablePVPPracticeClient"
+    ]
+  },
+  "mixins": [
+    "unstablepvppractice.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.16.14",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

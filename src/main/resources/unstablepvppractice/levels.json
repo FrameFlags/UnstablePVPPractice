@@ -1,0 +1,15 @@
+{
+  "levels": [
+    {
+      "id": 1,
+      "name": "NethPot",
+      "description": "Netherite pot PvP practice.",
+      "waves": [
+        {
+          "kind": "normal",
+          "count": 10
+        }
+      ]
+    }
+  ]
+}

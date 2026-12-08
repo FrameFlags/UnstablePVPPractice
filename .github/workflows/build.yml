@@ -1,0 +1,44 @@
+name: Unstable PVP Practice — build and unit tests
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-disabled: true
+          gradle-version: '9.5.0'
+      - name: Debug source
+        run: |
+          echo "Source root check:"
+          ls src/main/java/com/frameflags/unstablepvppractice/primebot/tuning/ | wc -l
+          echo "Gradle version:"
+          ./gradlew --version | head -3
+      - name: Build 1.21.1-fabric
+        run: ./gradlew clean build --no-daemon --stacktrace --rerun-tasks
+      - name: Verify jar
+        run: |
+          ls -la build/libs
+          test -s build/libs/unstablepvppractice-0.1.0.jar
+      - name: Verify JUnit tests ran
+        run: |
+          test -d build/test-results/test
+          grep -q '<testsuite' build/test-results/test/*.xml
+          grep -h '<testsuite' build/test-results/test/*.xml | head -5
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: usp-build-1.21.1-fabric
+          path: build/libs/*.jar
+          if-no-files-found: warn

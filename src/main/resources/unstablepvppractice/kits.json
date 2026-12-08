@@ -1,0 +1,73 @@
+{
+  "kits": [
+    {
+      "id": "law_chunky",
+      "name": "Law Chunky",
+      "health_bonus": 6.0,
+      "damage_bonus": 1.0,
+      "speed_bonus": 0.02,
+      "items": [
+        { "item": "minecraft:diamond_helmet", "count": 1, "enchantments": { "minecraft:protection": 4, "minecraft:unbreaking": 3 } },
+        { "item": "minecraft:diamond_chestplate", "count": 1, "enchantments": { "minecraft:protection": 4, "minecraft:unbreaking": 3 } },
+        { "item": "minecraft:diamond_leggings", "count": 1, "enchantments": { "minecraft:protection": 4, "minecraft:unbreaking": 3 } },
+        { "item": "minecraft:diamond_boots", "count": 1, "enchantments": { "minecraft:protection": 4, "minecraft:feather_falling": 4 } },
+        { "item": "minecraft:netherite_sword", "count": 1, "enchantments": { "minecraft:sharpness": 5, "minecraft:knockback": 2, "minecraft:unbreaking": 3 } },
+        { "item": "minecraft:shield", "count": 1, "enchantments": { "minecraft:unbreaking": 3 } },
+        { "item": "minecraft:totem_of_undying", "count": 2, "enchantments": {} },
+        { "item": "minecraft:ender_pearl", "count": 8, "enchantments": {} },
+        { "item": "minecraft:golden_apple", "count": 4, "enchantments": {} }
+      ]
+    },
+    {
+      "id": "framefrags",
+      "name": "FrameFrags",
+      "health_bonus": 2.0,
+      "damage_bonus": 2.5,
+      "speed_bonus": 0.06,
+      "items": [
+        { "item": "minecraft:netherite_helmet", "count": 1, "enchantments": { "minecraft:protection": 4, "minecraft:unbreaking": 3, "minecraft:mending": 1 } },
+        { "item": "minecraft:netherite_chestplate", "count": 1, "enchantments": { "minecraft:protection": 4, "minecraft:unbreaking": 3 } },
+        { "item": "minecraft:netherite_leggings", "count": 1, "enchantments": { "minecraft:protection": 4, "minecraft:unbreaking": 3 } },
+        { "item": "minecraft:netherite_boots", "count": 1, "enchantments": { "minecraft:protection": 4, "minecraft:feather_falling": 4 } },
+        { "item": "minecraft:netherite_sword", "count": 1, "enchantments": { "minecraft:sharpness": 5, "minecraft:fire_aspect": 2, "minecraft:sweeping": 3 } },
+        { "item": "minecraft:totem_of_undying", "count": 2, "enchantments": {} },
+        { "item": "minecraft:ender_pearl", "count": 12, "enchantments": {} },
+        { "item": "minecraft:splash_potion_of_healing_ii", "count": 2, "enchantments": {} }
+      ]
+    },
+    {
+      "id": "weembu",
+      "name": "Weembu",
+      "health_bonus": 4.0,
+      "damage_bonus": 1.5,
+      "speed_bonus": 0.08,
+      "items": [
+        { "item": "minecraft:diamond_helmet", "count": 1, "enchantments": { "minecraft:projectile_protection": 4, "minecraft:unbreaking": 3 } },
+        { "item": "minecraft:diamond_chestplate", "count": 1, "enchantments": { "minecraft:protection": 4, "minecraft:unbreaking": 3 } },
+        { "item": "minecraft:diamond_leggings", "count": 1, "enchantments": { "minecraft:protection": 4, "minecraft:unbreaking": 3 } },
+        { "item": "minecraft:diamond_boots", "count": 1, "enchantments": { "minecraft:feather_falling": 4, "minecraft:depth_strider": 3 } },
+        { "item": "minecraft:diamond_sword", "count": 1, "enchantments": { "minecraft:sharpness": 5, "minecraft:knockback": 2 } },
+        { "item": "minecraft:bow", "count": 1, "enchantments": { "minecraft:power": 5, "minecraft:punch": 2 } },
+        { "item": "minecraft:arrow", "count": 32, "enchantments": {} },
+        { "item": "minecraft:golden_apple", "count": 8, "enchantments": {} }
+      ]
+    },
+    {
+      "id": "theobaldthebird",
+      "name": "TheobaldTheBird",
+      "health_bonus": 3.0,
+      "damage_bonus": 3.0,
+      "speed_bonus": 0.04,
+      "items": [
+        { "item": "minecraft:diamond_helmet", "count": 1, "enchantments": { "minecraft:protection": 4, "minecraft:respiration": 3 } },
+        { "item": "minecraft:diamond_chestplate", "count": 1, "enchantments": { "minecraft:protection": 4, "minecraft:unbreaking": 3 } },
+        { "item": "minecraft:diamond_leggings", "count": 1, "enchantments": { "minecraft:protection": 3, "minecraft:unbreaking": 3 } },
+        { "item": "minecraft:diamond_boots", "count": 1, "enchantments": { "minecraft:feather_falling": 4 } },
+        { "item": "minecraft:netherite_axe", "count": 1, "enchantments": { "minecraft:sharpness": 5, "minecraft:efficiency": 5, "minecraft:unbreaking": 3 } },
+        { "item": "minecraft:totem_of_undying", "count": 1, "enchantments": {} },
+        { "item": "minecraft:ender_pearl", "count": 10, "enchantments": {} },
+        { "item": "minecraft:cooked_beef", "count": 16, "enchantments": {} }
+      ]
+    }
+  ]
+}

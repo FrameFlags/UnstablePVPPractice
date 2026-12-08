@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "package": "com.frameflags.unstablepvppractice.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [],
+  "client": [
+    "MinecraftClientMixin",
+    "TitleScreenMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

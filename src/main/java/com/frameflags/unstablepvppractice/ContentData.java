@@ -136,21 +136,33 @@ public final class ContentData {
         return errors;
     }
 
-    /** One selectable arena: metadata plus the bundled real map it loads. */
+    /**
+     * One selectable arena: metadata plus the superflat palette its world is
+     * generated with. Layers are listed top-down (surface first, bedrock last).
+     */
     public static final class ArenaDef {
         public String id;
         public String name;
         public String description;
         public String icon;
-        /** Classpath resource of the world zip, e.g. /assets/.../worlds/forest.zip. */
-        public String world;
-        /** Folder name the world is extracted to under saves/. */
+        /** Folder name of this arena's save under saves/. */
         public String save_name;
-        /** Optional spawn hint; runtime searches for a safe spot around it. */
+        /** Spawn point inside the flat world. */
         public Integer spawn_x;
         public Integer spawn_y;
         public Integer spawn_z;
-        public String credit;
+        /** World border distance from spawn, in blocks. */
+        public Double border_radius;
+        /** Flat-generator biome id. */
+        public String biome;
+        /** Top-down layer stack. */
+        public List<ArenaLayer> layers;
+    }
+
+    /** One flat-generator layer: a block id repeated {@code height} times. */
+    public static final class ArenaLayer {
+        public String block;
+        public int height;
     }
 
     public static final class ArenaFile {
@@ -180,10 +192,6 @@ public final class ContentData {
                 errors.add("arenas: " + arena.id + " has no name");
             }
             checkId(errors, "arenas: " + arena.id + " icon", arena.icon);
-            if (arena.world == null || !arena.world.startsWith("/assets/")
-                    || !arena.world.endsWith(".zip") || arena.world.contains("..")) {
-                errors.add("arenas: " + arena.id + " has invalid world resource " + arena.world);
-            }
             if (arena.save_name == null || arena.save_name.isBlank()
                     || arena.save_name.contains("..") || arena.save_name.contains("/")
                     || arena.save_name.contains("\\")) {
@@ -193,6 +201,33 @@ public final class ContentData {
             boolean allSpawn = arena.spawn_x != null && arena.spawn_y != null && arena.spawn_z != null;
             if (anySpawn && !allSpawn) {
                 errors.add("arenas: " + arena.id + " must set all of spawn_x/spawn_y/spawn_z or none");
+            }
+            if (arena.border_radius != null
+                    && (arena.border_radius < 32.0 || arena.border_radius > 29999984.0)) {
+                errors.add("arenas: " + arena.id + " border_radius out of range: " + arena.border_radius);
+            }
+            if (arena.biome == null || !ID_PATTERN.matcher(arena.biome).matches()) {
+                errors.add("arenas: " + arena.id + " has invalid biome " + arena.biome);
+            }
+            if (arena.layers == null || arena.layers.isEmpty()) {
+                errors.add("arenas: " + arena.id + " has no layers");
+            } else {
+                int total = 0;
+                for (ArenaLayer layer : arena.layers) {
+                    if (layer == null || layer.block == null
+                            || !ID_PATTERN.matcher(layer.block).matches()) {
+                        errors.add("arenas: " + arena.id + " has an invalid layer block");
+                        continue;
+                    }
+                    if (layer.height < 1 || layer.height > 256) {
+                        errors.add("arenas: " + arena.id + " layer height out of range: "
+                                + layer.block + " x" + layer.height);
+                    }
+                    total += Math.max(0, layer.height);
+                }
+                if (total > 384) {
+                    errors.add("arenas: " + arena.id + " layer stack too tall: " + total);
+                }
             }
         }
         return errors;

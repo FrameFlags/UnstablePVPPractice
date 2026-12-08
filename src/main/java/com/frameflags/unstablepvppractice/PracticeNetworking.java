@@ -76,15 +76,16 @@ public final class PracticeNetworking {
 
     /** Server -> client match state for the P menu. */
     public record StatusPayload(boolean active, boolean paused, boolean won, String arenaId, String kitId,
-                                int alive, int total, int defeated, int ticks) implements CustomPayload {
+                                String difficulty, int alive, int total, int defeated,
+                                int ticks) implements CustomPayload {
         public static final Id<StatusPayload> ID = new Id<>(id("status"));
         public static final PacketCodec<PacketByteBuf, StatusPayload> CODEC =
                 PacketCodec.of(StatusPayload::write, StatusPayload::read);
 
         private static StatusPayload read(PacketByteBuf buf) {
             return new StatusPayload(buf.readBoolean(), buf.readBoolean(), buf.readBoolean(),
-                    buf.readString(64), buf.readString(64), buf.readInt(), buf.readInt(),
-                    buf.readInt(), buf.readInt());
+                    buf.readString(64), buf.readString(64), buf.readString(32),
+                    buf.readInt(), buf.readInt(), buf.readInt(), buf.readInt());
         }
 
         private void write(PacketByteBuf buf) {
@@ -93,6 +94,7 @@ public final class PracticeNetworking {
             buf.writeBoolean(won);
             buf.writeString(arenaId);
             buf.writeString(kitId);
+            buf.writeString(difficulty == null ? "expert" : difficulty);
             buf.writeInt(alive);
             buf.writeInt(total);
             buf.writeInt(defeated);

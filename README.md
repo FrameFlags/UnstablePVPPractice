@@ -8,10 +8,10 @@ A Fabric mod for Minecraft 1.21.1 that turns singleplayer into an arena practice
 2. **Play Levels** shows six arena cards with item icons: Forest, Stone, Nether, End, Snow and Desert.
 3. Select an arena and press **Play**.
 4. Choose a bot count (1-20), a kit and a difficulty (Novice / Intermediate / Expert / Master), then **Start Match**.
-5. Fight the PrimeBot opponents inside the selected real map. You and the bots are placed on standable surface ground, with every bot within 50 blocks of you.
+5. Fight the PrimeBot opponents inside the selected superflat arena. You and the bots are placed on standable surface ground, with every bot within 50 blocks of you.
 6. Press **P** any time for the practice menu: **Pause Match**, **Resume Match**, **Stop Game**, or back to the game.
 
-When every opponent is defeated the victory title and a congrats message play in game, the timer stops, and the match stays open in a `WON` state - nothing is torn down until you press **Stop Game** yourself (which restores your original inventory).
+When every opponent is defeated the victory title and a congrats message play in game, the timer stops, and the match stays open in a `WON` state. Press **Esc** (or **P**) for **Play Again**, **Return to Lobby** or **Back to Game** - nothing is torn down until you choose, and Return to Lobby restores your original inventory.
 
 Pausing freezes the timer and every opponent's AI, and damage is disabled while paused. A paused match is saved to the world, so you can leave the world, reopen it later and resume or stop it from the P menu. The remaining opponents are rebuilt when you resume; PrimeBot's internal AI state is not serialized, so a resumed match is an approximate reconstruction.
 
@@ -26,18 +26,18 @@ Stopping a match restores your original inventory and position exactly once and 
 
 ## Arenas
 
-Each level is a **real Minecraft PvP map** bundled as a world save and installed into your `saves` folder on first play. Arenas are data-driven (`src/main/resources/unstablepvppractice/arenas.json`): each entry names the world zip, its save folder, an icon, a spawn hint and a credit.
+Each level is a **superflat world** generated from that arena's own palette in `arenas.json` and installed into your `saves` folder on first play. A base `level.dat` template ships in `assets/unstablepvppractice/templates/level.dat`; the mod rewrites its generator settings, spawn, border and gamerules per arena.
 
-| Level | Real map | Source |
-|---|---|---|
-| Forest | Militia | CasualModernPGM/ModernMaps |
-| Stone | The High Road: Quake | CasualModernPGM/ModernMaps |
-| Nether | Pandemic | qlados/PGM-maps |
-| End | Finis | qlados/PGM-maps |
-| Snow | Cordillera | zzufx/zzuf-maps |
-| Desert | Oasis | qlados/PGM-maps |
+| Level | Surface | Below | Biome |
+|---|---|---|---|
+| Forest | grass_block | dirt x3, stone x80, bedrock | forest |
+| Stone | stone_bricks | cobblestone x3, stone x80, bedrock | windswept_hills |
+| Nether | netherrack | soul_sand x3, netherrack x80, bedrock | nether_wastes |
+| End | end_stone | purpur_block x3, end_stone x80, bedrock | the_end |
+| Snow | snow_block | packed_ice x3, stone x80, bedrock | snowy_plains |
+| Desert | sand | sandstone x3, stone x80, bedrock | desert |
 
-The maps are community PvP maps redistributed for personal practice use; each card and this table credit the source. Drop another world zip into `assets/unstablepvppractice/worlds/` and add an entry to `arenas.json` to add your own level.
+The field is infinite (normal chunk generation) with a world border `border_radius` blocks from spawn - 1000 by default, i.e. a 2000-block-wide border. Layers are listed top-down in `arenas.json` (surface first, bedrock last); the flat generator stacks them bottom-up. Change a level's blocks, biome, spawn or border there; the world is built from that entry the first time you play it. To regenerate an arena after editing, delete its save folder (`UnstablePVP_<Level>`) from Prism's saves.
 
 ## Kits
 

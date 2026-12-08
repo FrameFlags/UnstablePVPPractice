@@ -3,74 +3,110 @@
     {
       "id": "forest",
       "name": "Forest",
-      "description": "Militia - a wooded capture-the-hostage PvP map.",
+      "description": "Grassy superflat field - 1 grass, 3 dirt, 80 stone, bedrock.",
       "icon": "minecraft:oak_sapling",
-      "world": "/assets/unstablepvppractice/worlds/forest.zip",
       "save_name": "UnstablePVP_Forest",
-      "spawn_x": 223,
-      "spawn_y": 8,
-      "spawn_z": 71,
-      "credit": "Map 'Militia' from CasualModernPGM/ModernMaps"
+      "spawn_x": 0,
+      "spawn_y": 21,
+      "spawn_z": 0,
+      "border_radius": 1000.0,
+      "biome": "minecraft:forest",
+      "layers": [
+        { "block": "minecraft:grass_block", "height": 1 },
+        { "block": "minecraft:dirt", "height": 3 },
+        { "block": "minecraft:stone", "height": 80 },
+        { "block": "minecraft:bedrock", "height": 1 }
+      ]
     },
     {
       "id": "stone",
       "name": "Stone",
-      "description": "The High Road: Quake - a stone fortress arena.",
+      "description": "Masonry superflat field - 1 stone bricks, 3 cobblestone, 80 stone, bedrock.",
       "icon": "minecraft:stone_bricks",
-      "world": "/assets/unstablepvppractice/worlds/stone.zip",
       "save_name": "UnstablePVP_Stone",
-      "spawn_x": -1,
-      "spawn_y": 62,
-      "spawn_z": -38,
-      "credit": "Map 'The High Road: Quake' from CasualModernPGM/ModernMaps"
+      "spawn_x": 0,
+      "spawn_y": 21,
+      "spawn_z": 0,
+      "border_radius": 1000.0,
+      "biome": "minecraft:windswept_hills",
+      "layers": [
+        { "block": "minecraft:stone_bricks", "height": 1 },
+        { "block": "minecraft:cobblestone", "height": 3 },
+        { "block": "minecraft:stone", "height": 80 },
+        { "block": "minecraft:bedrock", "height": 1 }
+      ]
     },
     {
       "id": "nether",
       "name": "Nether",
-      "description": "Pandemic - a netherrack-scarred PvP arena.",
+      "description": "Crimson superflat field - 1 netherrack, 3 soul sand, 80 netherrack, bedrock.",
       "icon": "minecraft:netherrack",
-      "world": "/assets/unstablepvppractice/worlds/nether.zip",
       "save_name": "UnstablePVP_Nether",
-      "spawn_x": -21,
-      "spawn_y": 6,
-      "spawn_z": -15,
-      "credit": "Map 'Pandemic' from qlados/PGM-maps"
+      "spawn_x": 0,
+      "spawn_y": 21,
+      "spawn_z": 0,
+      "border_radius": 1000.0,
+      "biome": "minecraft:nether_wastes",
+      "layers": [
+        { "block": "minecraft:netherrack", "height": 1 },
+        { "block": "minecraft:soul_sand", "height": 3 },
+        { "block": "minecraft:netherrack", "height": 80 },
+        { "block": "minecraft:bedrock", "height": 1 }
+      ]
     },
     {
       "id": "end",
       "name": "End",
-      "description": "Finis - a dark end stone King-of-the-Hill arena.",
+      "description": "Void superflat field - 1 end stone, 3 purpur, 80 end stone, bedrock.",
       "icon": "minecraft:end_stone",
-      "world": "/assets/unstablepvppractice/worlds/end.zip",
       "save_name": "UnstablePVP_End",
-      "spawn_x": -163,
-      "spawn_y": 13,
-      "spawn_z": 87,
-      "credit": "Map 'Finis' from qlados/PGM-maps"
+      "spawn_x": 0,
+      "spawn_y": 21,
+      "spawn_z": 0,
+      "border_radius": 1000.0,
+      "biome": "minecraft:the_end",
+      "layers": [
+        { "block": "minecraft:end_stone", "height": 1 },
+        { "block": "minecraft:purpur_block", "height": 3 },
+        { "block": "minecraft:end_stone", "height": 80 },
+        { "block": "minecraft:bedrock", "height": 1 }
+      ]
     },
     {
       "id": "snow",
       "name": "Snow",
-      "description": "Cordillera - a frozen destroy-the-monument arena.",
+      "description": "Frozen superflat field - 1 snow, 3 packed ice, 80 stone, bedrock.",
       "icon": "minecraft:snow_block",
-      "world": "/assets/unstablepvppractice/worlds/snow.zip",
       "save_name": "UnstablePVP_Snow",
-      "spawn_x": 2,
-      "spawn_y": 96,
-      "spawn_z": -86,
-      "credit": "Map 'Cordillera' from zzufx/zzuf-maps"
+      "spawn_x": 0,
+      "spawn_y": 21,
+      "spawn_z": 0,
+      "border_radius": 1000.0,
+      "biome": "minecraft:snowy_plains",
+      "layers": [
+        { "block": "minecraft:snow_block", "height": 1 },
+        { "block": "minecraft:packed_ice", "height": 3 },
+        { "block": "minecraft:stone", "height": 80 },
+        { "block": "minecraft:bedrock", "height": 1 }
+      ]
     },
     {
       "id": "desert",
       "name": "Desert",
-      "description": "Oasis - a sandstone capture-the-flag arena.",
+      "description": "Sandy superflat field - 1 sand, 3 sandstone, 80 stone, bedrock.",
       "icon": "minecraft:sand",
-      "world": "/assets/unstablepvppractice/worlds/desert.zip",
       "save_name": "UnstablePVP_Desert",
-      "spawn_x": 73,
-      "spawn_y": 20,
-      "spawn_z": -122,
-      "credit": "Map 'Oasis' from qlados/PGM-maps"
+      "spawn_x": 0,
+      "spawn_y": 21,
+      "spawn_z": 0,
+      "border_radius": 1000.0,
+      "biome": "minecraft:desert",
+      "layers": [
+        { "block": "minecraft:sand", "height": 1 },
+        { "block": "minecraft:sandstone", "height": 3 },
+        { "block": "minecraft:stone", "height": 80 },
+        { "block": "minecraft:bedrock", "height": 1 }
+      ]
     }
   ]
 }

@@ -42,37 +42,17 @@ class ContentTest {
             assertNotNull(arena.id);
             assertNotNull(arena.name);
             assertTrue(arena.icon.startsWith("minecraft:"), "icon should be namespaced: " + arena.icon);
-            assertNotNull(arena.world, "world resource missing for " + arena.id);
             assertNotNull(arena.save_name, "save name missing for " + arena.id);
-            assertNotNull(ContentTest.class.getResource(arena.world),
-                    "bundled world zip missing: " + arena.world);
+            assertNotNull(arena.layers, "layers missing for " + arena.id);
+            assertFalse(arena.layers.isEmpty(), "empty layer stack for " + arena.id);
+            assertNotNull(arena.biome, "biome missing for " + arena.id);
         }
     }
 
     @Test
-    void bundledArenaWorldsContainLevelAndRegionData() throws Exception {
-        ContentData.ArenaFile arenas = read("/unstablepvppractice/arenas.json", ContentData.ArenaFile.class);
-        for (ContentData.ArenaDef arena : arenas.arenas) {
-            try (InputStream in = ContentTest.class.getResourceAsStream(arena.world)) {
-                assertNotNull(in, "missing world zip " + arena.world);
-                boolean level = false;
-                int regions = 0;
-                try (java.util.zip.ZipInputStream zis = new java.util.zip.ZipInputStream(in)) {
-                    java.util.zip.ZipEntry entry;
-                    while ((entry = zis.getNextEntry()) != null) {
-                        String name = entry.getName();
-                        if (name.endsWith("level.dat")) {
-                            level = true;
-                        }
-                        if (name.contains("/region/") && name.endsWith(".mca")) {
-                            regions++;
-                        }
-                    }
-                }
-                assertTrue(level, arena.id + " world has no level.dat");
-                assertTrue(regions > 0, arena.id + " world has no region files");
-            }
-        }
+    void baseSuperflatLevelTemplateIsBundled() {
+        assertNotNull(ContentTest.class.getResource("/assets/unstablepvppractice/templates/level.dat"),
+                "missing base level.dat template");
     }
 
     @Test

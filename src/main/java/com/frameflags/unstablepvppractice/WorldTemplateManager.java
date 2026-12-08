@@ -3,6 +3,10 @@ package com.frameflags.unstablepvppractice;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.NbtList;
+import net.minecraft.nbt.NbtSizeTracker;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.WorldSavePath;
 import org.slf4j.Logger;
@@ -12,24 +16,23 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Comparator;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipInputStream;
+import java.util.List;
 
 /**
- * Installs each arena's bundled real map into the saves folder and opens it.
- * One world per arena: the map itself is the level.
+ * Creates each arena's superflat world from the bundled level.dat template and
+ * the arena's layer palette, then opens it. One world per arena.
  */
 @Environment(EnvType.CLIENT)
 public final class WorldTemplateManager {
     private static final Logger LOGGER = LoggerFactory.getLogger("unstablepvppractice");
+    private static final String BASE_LEVEL = "/assets/unstablepvppractice/templates/level.dat";
 
     private WorldTemplateManager() {
     }
 
-    /** Extracts the arena world once. Returns true when the save is ready. */
+    /** Creates the arena save once. Returns true when level.dat is ready. */
     public static boolean ensureArenaWorld(ContentData.ArenaDef arena) {
-        if (arena == null || arena.world == null || arena.save_name == null) {
+        if (arena == null || arena.save_name == null) {
             return false;
         }
         MinecraftClient client = MinecraftClient.getInstance();
@@ -42,46 +45,105 @@ public final class WorldTemplateManager {
         }
 
         try {
-            if (Files.exists(targetDir)) {
-                deleteDirectory(targetDir);
-            }
-        } catch (IOException e) {
-            LOGGER.error("[UVPP] Failed to delete stale world dir: {}", e.getMessage());
-        }
-
-        try (InputStream probe = WorldTemplateManager.class.getResourceAsStream(arena.world)) {
-            if (probe == null) {
-                LOGGER.warn("[UVPP] Missing bundled world {}", arena.world);
+            NbtCompound root = readBaseLevel();
+            if (root == null || !root.contains("Data")) {
                 return false;
             }
-        } catch (IOException ignored) {
-            // getResourceAsStream already reported absence through null.
-        }
-
-        LOGGER.info("[UVPP] Extracting arena world {} to {}", arena.world, savesDir);
-        try {
-            extractResourceZip(arena.world, savesDir);
-            Path extractedDir = findExtractedWorldDir(savesDir, arena.save_name);
-            if (extractedDir == null) {
-                LOGGER.error("[UVPP] Could not locate extracted world for {}", arena.world);
-                return false;
-            }
-            if (!extractedDir.equals(targetDir)) {
-                if (Files.exists(targetDir)) {
-                    deleteDirectory(targetDir);
-                }
-                Files.move(extractedDir, targetDir);
-            }
-            if (!Files.exists(targetDir.resolve("level.dat"))) {
-                LOGGER.error("[UVPP] Extracted world missing level.dat: {}", targetDir);
-                return false;
-            }
-            LOGGER.info("[UVPP] Arena world installed at {}", targetDir);
+            NbtCompound data = root.getCompound("Data");
+            applyArenaSettings(data, arena);
+            Files.createDirectories(targetDir);
+            NbtIo.writeCompressed(root, targetDir.resolve("level.dat"));
+            LOGGER.info("[UVPP] Created superflat arena world {} ({} layers)",
+                    targetDir, arena.layers == null ? 0 : arena.layers.size());
             return true;
         } catch (Exception e) {
-            LOGGER.error("[UVPP] Failed to extract arena world {}: {}", arena.world, e.getMessage(), e);
+            LOGGER.error("[UVPP] Failed to create arena world {}: {}", arena.save_name, e.toString(), e);
             return false;
         }
+    }
+
+    private static NbtCompound readBaseLevel() {
+        try (InputStream in = WorldTemplateManager.class.getResourceAsStream(BASE_LEVEL)) {
+            if (in == null) {
+                LOGGER.warn("[UVPP] Missing base level template {}", BASE_LEVEL);
+                return null;
+            }
+            return NbtIo.readCompressed(in, NbtSizeTracker.ofUnlimitedBytes());
+        } catch (IOException e) {
+            LOGGER.error("[UVPP] Failed to read base level template: {}", e.getMessage());
+            return null;
+        }
+    }
+
+    /** Rewrites the template's save metadata into a clean superflat arena. */
+    private static void applyArenaSettings(NbtCompound data, ContentData.ArenaDef arena) {
+        int spawnX = arena.spawn_x != null ? arena.spawn_x : 0;
+        int spawnY = arena.spawn_y != null ? arena.spawn_y : 21;
+        int spawnZ = arena.spawn_z != null ? arena.spawn_z : 0;
+        double border = arena.border_radius != null ? arena.border_radius : 1000.0;
+
+        data.putString("LevelName", "Unstable PVP - " + arena.name);
+        data.putInt("SpawnX", spawnX);
+        data.putInt("SpawnY", spawnY);
+        data.putInt("SpawnZ", spawnZ);
+        data.putFloat("SpawnAngle", 0.0f);
+        data.putInt("GameType", 0);
+        data.putBoolean("hardcore", false);
+        data.putLong("DayTime", 6000L);
+        data.putLong("Time", 6000L);
+        data.putBoolean("raining", false);
+        data.putBoolean("thundering", false);
+        data.putInt("rainTime", 1000000);
+        data.putInt("thunderTime", 1000000);
+        data.putInt("clearWeatherTime", 1000000);
+        data.remove("Player");
+        data.remove("ScheduledEvents");
+
+        data.putDouble("BorderCenterX", spawnX + 0.5);
+        data.putDouble("BorderCenterZ", spawnZ + 0.5);
+        data.putDouble("BorderSize", border * 2.0);
+        data.putDouble("BorderSizeLerpTarget", border * 2.0);
+        data.putLong("BorderSizeLerpTime", 0L);
+
+        NbtCompound rules = data.getCompound("GameRules");
+        rules.putString("doDaylightCycle", "false");
+        rules.putString("doWeatherCycle", "false");
+        rules.putString("doMobSpawning", "false");
+        rules.putString("doFireTick", "false");
+        rules.putString("randomTickSpeed", "0");
+        rules.putString("spawnRadius", "0");
+        data.put("GameRules", rules);
+
+        NbtCompound worldGen = data.getCompound("WorldGenSettings");
+        worldGen.putByte("generate_features", (byte) 0);
+        NbtCompound dimensions = worldGen.getCompound("dimensions");
+        NbtCompound overworld = dimensions.getCompound("minecraft:overworld");
+        overworld.put("generator", flatGenerator(arena));
+        data.put("WorldGenSettings", worldGen);
+    }
+
+    private static NbtCompound flatGenerator(ContentData.ArenaDef arena) {
+        NbtCompound generator = new NbtCompound();
+        generator.putString("type", "minecraft:flat");
+
+        NbtCompound settings = new NbtCompound();
+        NbtList layers = new NbtList();
+        List<ContentData.ArenaLayer> source = arena.layers == null ? List.of() : arena.layers;
+        // arenas.json lists layers top-down; the generator stacks them bottom-up.
+        for (int i = source.size() - 1; i >= 0; i--) {
+            ContentData.ArenaLayer layer = source.get(i);
+            NbtCompound entry = new NbtCompound();
+            entry.putString("block", layer.block);
+            entry.putInt("height", layer.height);
+            layers.add(entry);
+        }
+        settings.put("layers", layers);
+        settings.putString("biome", arena.biome != null ? arena.biome : "minecraft:plains");
+        settings.putByte("features", (byte) 0);
+        settings.putByte("lakes", (byte) 0);
+        settings.put("structure_overrides", new NbtList());
+        generator.put("settings", settings);
+        return generator;
     }
 
     public static void loadArenaWorld(ContentData.ArenaDef arena) {
@@ -106,75 +168,6 @@ public final class WorldTemplateManager {
                     && root.getFileName().toString().equals(arena.save_name);
         } catch (RuntimeException e) {
             return false;
-        }
-    }
-
-    private static Path findExtractedWorldDir(Path savesDir, String saveName) throws IOException {
-        Path direct = savesDir.resolve(saveName);
-        if (Files.exists(direct.resolve("level.dat"))) {
-            return direct;
-        }
-        try (var stream = Files.list(savesDir)) {
-            for (Path p : (Iterable<Path>) stream::iterator) {
-                if (!Files.isDirectory(p) || p.getFileName().toString().equals(saveName)) {
-                    continue;
-                }
-                if (Files.exists(p.resolve("level.dat"))) {
-                    return p;
-                }
-            }
-        }
-        return null;
-    }
-
-    private static void extractResourceZip(String resourcePath, Path destDir) throws IOException {
-        try (InputStream is = WorldTemplateManager.class.getResourceAsStream(resourcePath)) {
-            if (is == null) {
-                throw new IOException("Resource not found: " + resourcePath);
-            }
-            try (ZipInputStream zis = new ZipInputStream(is)) {
-                ZipEntry entry;
-                byte[] buffer = new byte[8192];
-                while ((entry = zis.getNextEntry()) != null) {
-                    String entryName = entry.getName().replace('\\', '/');
-                    if (entryName.contains("..")) {
-                        LOGGER.warn("[UVPP] Skipping suspicious zip entry: {}", entryName);
-                        continue;
-                    }
-                    Path entryPath = destDir.resolve(entryName).normalize();
-                    if (!entryPath.startsWith(destDir.normalize())) {
-                        LOGGER.warn("[UVPP] Skipping zip entry outside dest: {}", entryName);
-                        continue;
-                    }
-                    if (entry.isDirectory()) {
-                        Files.createDirectories(entryPath);
-                    } else {
-                        Files.createDirectories(entryPath.getParent());
-                        try (var out = Files.newOutputStream(entryPath)) {
-                            int len;
-                            while ((len = zis.read(buffer)) > 0) {
-                                out.write(buffer, 0, len);
-                            }
-                        }
-                    }
-                    zis.closeEntry();
-                }
-            }
-        }
-    }
-
-    private static void deleteDirectory(Path dir) throws IOException {
-        if (!Files.exists(dir)) {
-            return;
-        }
-        try (var walk = Files.walk(dir)) {
-            walk.sorted(Comparator.reverseOrder()).forEach(path -> {
-                try {
-                    Files.delete(path);
-                } catch (IOException e) {
-                    LOGGER.warn("[UVPP] Failed to delete {}: {}", path, e.getMessage());
-                }
-            });
         }
     }
 }

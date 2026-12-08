@@ -172,6 +172,10 @@ public final class PracticeSession {
             return;
         }
 
+        if (arena.border_radius != null) {
+            world.getWorldBorder().setCenter(spawn.x, spawn.z);
+            world.getWorldBorder().setSize(arena.border_radius * 2.0);
+        }
         player.teleport(world, spawn.x, spawn.y, spawn.z, 0.0f, 0.0f);
         KitApplier.apply(player, kit);
 
@@ -785,13 +789,14 @@ public final class PracticeSession {
 
     private void sendStatus(ServerPlayerEntity player) {
         ServerPlayNetworking.send(player, new PracticeNetworking.StatusPayload(
-                true, state == State.PAUSED, state == State.WON, arenaId, kitId,
+                true, state == State.PAUSED, state == State.WON, arenaId, kitId, difficulty,
                 aliveBots.size(), initialBotCount, defeatedBots, ticks));
     }
 
     private void sendInactiveStatus(ServerPlayerEntity player) {
         ServerPlayNetworking.send(player, new PracticeNetworking.StatusPayload(
-                false, false, false, arenaId, kitId, 0, initialBotCount, defeatedBots, ticks));
+                false, false, false, arenaId, kitId, difficulty, 0, initialBotCount,
+                defeatedBots, ticks));
     }
 
     private static void message(ServerPlayerEntity player, String text) {

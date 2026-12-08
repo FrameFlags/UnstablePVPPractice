@@ -16,6 +16,7 @@ import net.minecraft.item.EnderPearlItem;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.item.MaceItem;
+import net.minecraft.item.ShieldItem;
 import net.minecraft.item.WindChargeItem;
 import net.minecraft.registry.tag.ItemTags;
 import net.minecraft.util.Identifier;
@@ -85,9 +86,10 @@ public final class GenericComponentCapabilityProvider implements ItemCapabilityP
             granted.add(ItemCapability.CONSUME_BUFF);
         }
 
-        // 1.21.1 shields carry the blocks-attacks component; that is the
-        // component-backed evidence of a raised guard, not the item name.
-        if (stack.contains(DataComponentTypes.BLOCKS_ATTACKS)) {
+        // 1.21.1 has no blocks-attacks component yet: the shield item type is
+        // the only evidence of a raisable guard (same style as the mace/bow
+        // instanceof rules above).
+        if (stack.getItem() instanceof ShieldItem) {
             granted.add(ItemCapability.DEFENSE_BLOCK);
         }
 

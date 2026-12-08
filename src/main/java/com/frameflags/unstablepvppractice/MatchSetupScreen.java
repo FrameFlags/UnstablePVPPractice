@@ -20,6 +20,7 @@ public final class MatchSetupScreen extends Screen {
     private final String arenaId;
     private final List<KitDefinition> kitList = new ArrayList<>();
     private int kitIndex;
+    private int difficultyIndex;
     private TextFieldWidget botField;
 
     public MatchSetupScreen(String arenaId) {
@@ -68,6 +69,14 @@ public final class MatchSetupScreen extends Screen {
         this.addDrawableChild(USPButton.secondary(centerX + 106, kitY, 24, 20,
                 Text.literal(">"), button -> cycleKit(1)));
 
+        difficultyIndex = Math.max(0,
+                PracticeContent.DIFFICULTIES.indexOf(UnstablePVPPracticeClient.pendingDifficulty));
+        int difficultyY = kitY + 26;
+        this.addDrawableChild(USPButton.secondary(centerX - 130, difficultyY, 24, 20,
+                Text.literal("<"), button -> cycleDifficulty(-1)));
+        this.addDrawableChild(USPButton.secondary(centerX + 106, difficultyY, 24, 20,
+                Text.literal(">"), button -> cycleDifficulty(1)));
+
         int bottom = this.height - 56;
         this.addDrawableChild(USPButton.primary(centerX - 110, bottom, 220, 26,
                 Text.literal("Start Match"), button -> startMatch()));
@@ -101,15 +110,22 @@ public final class MatchSetupScreen extends Screen {
         kitIndex = Math.floorMod(kitIndex + delta, kitList.size());
     }
 
+    private void cycleDifficulty(int delta) {
+        difficultyIndex = Math.floorMod(difficultyIndex + delta,
+                PracticeContent.DIFFICULTIES.size());
+    }
+
     private void startMatch() {
         if (this.client == null || kitList.isEmpty() || kitIndex < 0) {
             return;
         }
         int bots = parseBots();
         String kitId = kitList.get(kitIndex).id();
+        String difficulty = PracticeContent.DIFFICULTIES.get(difficultyIndex);
         UnstablePVPPracticeClient.pendingArenaId = arenaId;
         UnstablePVPPracticeClient.pendingKitId = kitId;
         UnstablePVPPracticeClient.pendingBots = bots;
+        UnstablePVPPracticeClient.pendingDifficulty = difficulty;
 
         ContentData.ArenaDef arena = PracticeContent.arena(arenaId);
         if (arena == null) {
@@ -121,7 +137,8 @@ public final class MatchSetupScreen extends Screen {
                 this.client.inGameHud.getChatHud().addMessage(
                         Text.literal("[Unstable PVP Practice] Matches run in singleplayer worlds."));
             } else if (WorldTemplateManager.isCurrentWorld(this.client, arena)) {
-                ClientPlayNetworking.send(new PracticeNetworking.StartMatchPayload(arenaId, kitId, bots));
+                ClientPlayNetworking.send(new PracticeNetworking.StartMatchPayload(
+                        arenaId, kitId, bots, difficulty));
                 UnstablePVPPracticeClient.pendingStart = false;
                 this.client.setScreen(null);
             } else {
@@ -181,5 +198,11 @@ public final class MatchSetupScreen extends Screen {
         context.drawTextWithShadow(this.textRenderer,
                 Text.literal((kitIndex + 1) + " / " + kitList.size()),
                 centerX - 130, kitY + 4, 0x888888);
+
+        int difficultyY = kitY + 26;
+        context.drawTextWithShadow(this.textRenderer,
+                Text.literal("Difficulty: " + PracticeContent.difficultyName(
+                        PracticeContent.DIFFICULTIES.get(difficultyIndex))),
+                centerX - 78, difficultyY + 4, 0xFFFFFF);
     }
 }

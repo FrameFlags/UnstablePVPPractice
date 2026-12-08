@@ -19,6 +19,7 @@ public final class UnstablePVPPracticeClient implements net.fabricmc.api.ClientM
     public static String pendingArenaId = null;
     public static String pendingKitId = null;
     public static int pendingBots = PracticeSession.DEFAULT_BOTS;
+    public static String pendingDifficulty = "expert";
     public static boolean pendingStart = false;
 
     /** Last arena the player picked, so the level list re-opens on it. */
@@ -65,7 +66,7 @@ public final class UnstablePVPPracticeClient implements net.fabricmc.api.ClientM
             if (pendingStart && pendingArenaId != null && pendingKitId != null && client.player != null) {
                 client.execute(() -> {
                     ClientPlayNetworking.send(new PracticeNetworking.StartMatchPayload(
-                            pendingArenaId, pendingKitId, pendingBots));
+                            pendingArenaId, pendingKitId, pendingBots, pendingDifficulty));
                     pendingStart = false;
                     client.setScreen(null);
                 });

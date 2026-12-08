@@ -1,5 +1,9 @@
 package com.frameflags.unstablepvppractice;
 
+import com.frameflags.unstablepvppractice.primebot.decision.GoalType;
+import com.frameflags.unstablepvppractice.primebot.decision.PlaystyleProfile;
+import com.frameflags.unstablepvppractice.primebot.tuning.BotProfile;
+import com.frameflags.unstablepvppractice.primebot.tuning.HumanizationSettings;
 import com.google.gson.Gson;
 import org.junit.jupiter.api.Test;
 
@@ -100,6 +104,69 @@ class ContentTest {
                 assertNotNull(entry.slot());
             }
         }
+    }
+
+    @Test
+    void practiceKitLibraryCoversCorePvpModes() {
+        Map<String, KitDefinition> kits = KitLoader.loadAll();
+        for (String id : List.of("sword", "axe", "combo", "gapple", "nodebuff",
+                "crystal", "web", "bow")) {
+            assertTrue(kits.containsKey(id), "missing kit " + id);
+        }
+    }
+
+    @Test
+    void difficultiesAreAnAllowlist() {
+        assertTrue(PracticeContent.isValidDifficulty("expert"));
+        assertTrue(PracticeContent.isValidDifficulty("master"));
+        assertFalse(PracticeContent.isValidDifficulty("cheater"));
+        assertFalse(PracticeContent.isValidDifficulty(null));
+    }
+
+    @Test
+    void kitAwareWeightingIsModestAndDoesNotCompound() {
+        BotProfile base = new BotProfile("expert", PlaystyleProfile.defaults(),
+                HumanizationSettings.PERFECT);
+
+        KitDefinition axeShield = kit("test_axe",
+                entry("hotbar.0", "minecraft:diamond_axe"),
+                entry("offhand", "minecraft:shield"));
+        BotProfile tunedAxe = PracticeBotTuning.tune(base, axeShield);
+        assertTrue(tunedAxe.playstyle().weight(GoalType.SHIELD_BREAK)
+                > base.playstyle().weight(GoalType.SHIELD_BREAK));
+
+        KitDefinition bow = kit("test_bow",
+                entry("hotbar.0", "minecraft:bow"),
+                entry("hotbar.1", "minecraft:arrow"));
+        BotProfile tunedBow = PracticeBotTuning.tune(base, bow);
+        assertTrue(tunedBow.playstyle().weight(GoalType.RANGED_SUPPRESSION)
+                > base.playstyle().weight(GoalType.RANGED_SUPPRESSION));
+
+        // Crystal resources must produce exactly one bounded modifier.
+        KitDefinition crystal = kit("test_crystal",
+                entry("hotbar.0", "minecraft:end_crystal"),
+                entry("hotbar.1", "minecraft:respawn_anchor"),
+                entry("hotbar.2", "minecraft:glowstone"),
+                entry("hotbar.3", "minecraft:obsidian"));
+        BotProfile tunedCrystal = PracticeBotTuning.tune(base, crystal);
+        double expected = base.playstyle().weight(GoalType.EXPLOSIVE_ASSAULT) * 1.15;
+        assertEquals(expected, tunedCrystal.playstyle().weight(GoalType.EXPLOSIVE_ASSAULT), 1e-9);
+
+        // An irrelevant kit leaves the profile untouched.
+        KitDefinition plain = kit("test_plain", entry("hotbar.0", "minecraft:stick"));
+        BotProfile tunedPlain = PracticeBotTuning.tune(base, plain);
+        for (GoalType type : GoalType.values()) {
+            assertEquals(base.playstyle().weight(type), tunedPlain.playstyle().weight(type),
+                    "weight changed for " + type);
+        }
+    }
+
+    private static KitEntry entry(String slot, String item) {
+        return new KitEntry(KitSlot.parse(slot), item, 1, null);
+    }
+
+    private static KitDefinition kit(String id, KitEntry... entries) {
+        return new KitDefinition(id, id, List.of(entries), 0, 0.0, 0.0, 0.0);
     }
 
     @Test

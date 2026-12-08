@@ -7,7 +7,7 @@ A Fabric mod for Minecraft 1.21.1 that turns singleplayer into an arena practice
 1. On the title screen, the singleplayer button reads **Play**.
 2. **Play Levels** shows six arena cards with item icons: Forest, Stone, Nether, End, Snow and Desert.
 3. Select an arena and press **Play**.
-4. Choose a bot count (1-20) and a kit, then **Start Match**.
+4. Choose a bot count (1-20), a kit and a difficulty (Novice / Intermediate / Expert / Master), then **Start Match**.
 5. Fight the PrimeBot opponents inside the selected real map. You and the bots are placed on standable surface ground, with every bot within 50 blocks of you.
 6. Press **P** any time for the practice menu: **Pause Match**, **Resume Match**, **Stop Game**, or back to the game.
 
@@ -41,7 +41,11 @@ The maps are community PvP maps redistributed for personal practice use; each ca
 
 ## Kits
 
-Kits come from the bundled kit files (`kits.json` and `kits/primebot_kits.json`), including NethPot, SMP, DiamondPot, Crystal, UHC, Mace, Duelist and the community kits.
+Kits come from the bundled kit files (`kits.json` and `kits/primebot_kits.json`). The library covers the common practice modes: Sword, Axe, Combo, Gapple, NoDebuff, Crystal, Web, Bow, NethPot, SMP, DiamondPot, UHC, Mace, Elytra Mace, Duelist and the community kits.
+
+## Bot AI
+
+Bots run the PrimeBot decision engine (goal scoring for melee, shield-break, ranged, mace, crystal, sustain, survival and pursuit) with the difficulty profile you pick. Each bot's goal weights are then lightly biased by what its kit can actually do - an axe+shield kit leans toward shield-break, a crystal kit toward explosive assault, a bow kit toward ranged pressure - with one modest multiplier per goal so tactics never compound into an obsession. Combat decision math itself is unchanged; the bias only nudges which goal wins.
 
 ## Development
 

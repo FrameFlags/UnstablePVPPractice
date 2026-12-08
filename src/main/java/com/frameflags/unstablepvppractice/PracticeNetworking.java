@@ -16,20 +16,23 @@ public final class PracticeNetworking {
         return Identifier.of(UnstablePVPPractice.MOD_ID, path);
     }
 
-    /** Sent when the player confirms arena, kit and bot count. */
-    public record StartMatchPayload(String arenaId, String kitId, int botCount) implements CustomPayload {
+    /** Sent when the player confirms arena, kit, bot count and difficulty. */
+    public record StartMatchPayload(String arenaId, String kitId, int botCount,
+                                    String difficulty) implements CustomPayload {
         public static final Id<StartMatchPayload> ID = new Id<>(id("start_match"));
         public static final PacketCodec<PacketByteBuf, StartMatchPayload> CODEC =
                 PacketCodec.of(StartMatchPayload::write, StartMatchPayload::read);
 
         private static StartMatchPayload read(PacketByteBuf buf) {
-            return new StartMatchPayload(buf.readString(64), buf.readString(64), buf.readInt());
+            return new StartMatchPayload(buf.readString(64), buf.readString(64), buf.readInt(),
+                    buf.readString(32));
         }
 
         private void write(PacketByteBuf buf) {
             buf.writeString(arenaId);
             buf.writeString(kitId);
             buf.writeInt(botCount);
+            buf.writeString(difficulty);
         }
 
         @Override
@@ -133,7 +136,8 @@ public final class PracticeNetworking {
 
         ServerPlayNetworking.registerGlobalReceiver(StartMatchPayload.ID, (payload, context) ->
                 context.server().execute(() -> PracticeSession.start(
-                        context.player(), payload.arenaId(), payload.kitId(), payload.botCount())));
+                        context.player(), payload.arenaId(), payload.kitId(),
+                        payload.botCount(), payload.difficulty())));
         ServerPlayNetworking.registerGlobalReceiver(PauseMatchPayload.ID, (payload, context) ->
                 context.server().execute(() -> PracticeSession.setPaused(
                         context.player(), payload.paused())));

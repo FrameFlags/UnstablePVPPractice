@@ -48,7 +48,8 @@ public final class DefeatScreen extends Screen {
             return;
         }
         if (this.client.world != null && this.client.player != null) {
-            ClientPlayNetworking.send(new PracticeNetworking.StartMatchPayload(arenaId, kitId, bots));
+            ClientPlayNetworking.send(new PracticeNetworking.StartMatchPayload(
+                    arenaId, kitId, bots, UnstablePVPPracticeClient.pendingDifficulty));
             this.client.setScreen(null);
         } else {
             this.client.setScreen(new MatchSetupScreen(arenaId));

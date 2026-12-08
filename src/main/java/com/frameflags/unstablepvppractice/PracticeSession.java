@@ -63,6 +63,7 @@ public final class PracticeSession {
     private final UUID playerId;
     private final String arenaId;
     private final String kitId;
+    private final String difficulty;
     private final int initialBotCount;
     private final Set<UUID> aliveBots = new LinkedHashSet<>();
     private final Map<UUID, String> botNames = new LinkedHashMap<>();
@@ -77,11 +78,12 @@ public final class PracticeSession {
     private boolean restorePending;
     private boolean cleanedUp;
 
-    private PracticeSession(UUID playerId, String arenaId, String kitId,
+    private PracticeSession(UUID playerId, String arenaId, String kitId, String difficulty,
                             int initialBotCount, NbtCompound savedPlayer) {
         this.playerId = playerId;
         this.arenaId = arenaId;
         this.kitId = kitId;
+        this.difficulty = PracticeContent.isValidDifficulty(difficulty) ? difficulty : "expert";
         this.initialBotCount = initialBotCount;
         this.savedPlayer = savedPlayer == null ? new NbtCompound() : savedPlayer;
     }
@@ -121,7 +123,8 @@ public final class PracticeSession {
 
     // ── Start ───────────────────────────────────────────────────────────
 
-    public static void start(ServerPlayerEntity player, String arenaId, String kitId, int botCount) {
+    public static void start(ServerPlayerEntity player, String arenaId, String kitId,
+                             int botCount, String difficulty) {
         MinecraftServer server = player.getServer();
         if (server == null) {
             return;
@@ -172,14 +175,15 @@ public final class PracticeSession {
         player.teleport(world, spawn.x, spawn.y, spawn.z, 0.0f, 0.0f);
         KitApplier.apply(player, kit);
 
-        PracticeSession session = new PracticeSession(player.getUuid(), arenaId, kitId, count, saved);
+        PracticeSession session = new PracticeSession(
+                player.getUuid(), arenaId, kitId, difficulty, count, saved);
         session.server = server;
 
         if (PrimeBotAdapter.available(server)) {
             for (int i = 0; i < count; i++) {
                 String name = "PVPBot" + (i + 1);
                 PrimeBotAdapter.SpawnResult one = PrimeBotAdapter.spawnBot(
-                        server, world, player, name, botSpawns.get(i), kitId);
+                        server, world, player, name, botSpawns.get(i), kitId, session.difficulty);
                 if (!one.ok()) {
                     session.removeMatchBots(server);
                     restoreNow(player, saved);
@@ -543,6 +547,7 @@ public final class PracticeSession {
                 playerId,
                 nbt.getString("arena"),
                 nbt.getString("kit"),
+                nbt.getString("difficulty"),
                 nbt.getInt("initialBots"),
                 nbt.getCompound("savedPlayer"));
         session.ticks = nbt.getInt("ticks");
@@ -587,7 +592,7 @@ public final class PracticeSession {
             String name = entry.getString("name");
             Vec3d pos = new Vec3d(entry.getDouble("x"), entry.getDouble("y"), entry.getDouble("z"));
             PrimeBotAdapter.SpawnResult result = PrimeBotAdapter.spawnBot(
-                    server, world, player, name, pos, kitId);
+                    server, world, player, name, pos, kitId, difficulty);
             if (!result.ok()) {
                 UnstablePVPPractice.LOGGER.warn("UVPP_RESTORE_SPAWN_FAILED: {}", result.detail());
                 continue;
@@ -755,6 +760,7 @@ public final class PracticeSession {
         NbtCompound nbt = new NbtCompound();
         nbt.putString("arena", arenaId);
         nbt.putString("kit", kitId);
+        nbt.putString("difficulty", difficulty);
         nbt.putInt("initialBots", initialBotCount);
         nbt.putInt("defeated", defeatedBots);
         nbt.putInt("ticks", ticks);

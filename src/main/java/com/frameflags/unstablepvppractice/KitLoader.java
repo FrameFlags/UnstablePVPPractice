@@ -101,16 +101,26 @@ public final class KitLoader {
             String item = str(it, "item");
             if (item == null) continue;
             int count = it.has("count") ? Math.max(1, it.get("count").getAsInt()) : 1;
-            JsonObject components = new JsonObject();
+            // Optional raw 1.21.1 components (potions, attributes, ...). Explicit
+            // components win over the enchantment shorthand below.
+            JsonObject components = it.has("components") && it.get("components").isJsonObject()
+                    ? normalizeComponents(it.getAsJsonObject("components").deepCopy())
+                    : new JsonObject();
             if (it.has("enchantments") && it.get("enchantments").isJsonObject()) {
                 JsonObject ench = new JsonObject();
                 for (Map.Entry<String, JsonElement> e : it.getAsJsonObject("enchantments").entrySet()) {
                     if (e.getValue().isJsonPrimitive()) ench.addProperty(e.getKey(), e.getValue().getAsInt());
                 }
                 if (!ench.entrySet().isEmpty()) {
-                    JsonObject levels = new JsonObject();
-                    levels.add("levels", ench);
-                    components.add("minecraft:enchantments", levels);
+                    if (components.has("minecraft:enchantments")) {
+                        UnstablePVPPractice.LOGGER.warn(
+                                "[USP] kit {} item {}: explicit enchantments component overrides shorthand",
+                                id, item);
+                    } else {
+                        JsonObject levels = new JsonObject();
+                        levels.add("levels", ench);
+                        components.add("minecraft:enchantments", levels);
+                    }
                 }
             }
             String slot;

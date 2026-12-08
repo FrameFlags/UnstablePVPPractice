@@ -40,20 +40,25 @@ public final class PrimeBotAdapter {
      */
     public static SpawnResult spawnBot(MinecraftServer server, ServerWorld world,
                                        ServerPlayerEntity player, String name, Vec3d pos,
-                                       String practiceKitId) {
+                                       String practiceKitId, String difficulty) {
         PrimeBotManager manager = PrimeBot.getManager(server);
         if (manager == null) {
             return SpawnResult.failure("PrimeBot manager not available");
         }
 
         TuningRegistry registry = TuningRegistry.active();
-        BotProfile profile = registry.profile("expert")
-                .orElseGet(() -> registry.profile("default").orElse(null));
+        BotProfile base = registry.profile(difficulty)
+                .orElseGet(() -> registry.profile("expert")
+                        .orElseGet(() -> registry.profile("default").orElse(null)));
         com.frameflags.unstablepvppractice.primebot.tuning.KitDefinition primeKit =
                 registry.kit("none").orElse(null);
-        if (profile == null || primeKit == null) {
+        if (base == null || primeKit == null) {
             return SpawnResult.failure("PrimeBot tuning registry is missing its default profile or kit");
         }
+
+        // Kit-aware goal bias on top of the chosen difficulty profile.
+        KitDefinition practiceKit = PracticeContent.kit(practiceKitId);
+        BotProfile profile = PracticeBotTuning.tune(base, practiceKit);
 
         manager.byName(name).ifPresent(existing -> manager.remove(existing.getId()));
 
@@ -64,7 +69,6 @@ public final class PrimeBotAdapter {
 
         UUID id = outcome.bot().getId();
         outcome.bot().setFocusTargetName(player.getName().getString());
-        KitDefinition practiceKit = PracticeContent.kit(practiceKitId);
         if (practiceKit != null) {
             KitApplier.apply(outcome.bot().getEntity(), practiceKit);
         }

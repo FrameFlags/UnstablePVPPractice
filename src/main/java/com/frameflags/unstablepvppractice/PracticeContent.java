@@ -102,6 +102,20 @@ public final class PracticeContent {
         return Collections.unmodifiableCollection(LEVELS.values());
     }
 
+    /** PrimeBot difficulty profiles offered in Match Setup, easiest first. */
+    public static final List<String> DIFFICULTIES =
+            List.of("novice", "intermediate", "expert", "master");
+
+    public static boolean isValidDifficulty(String id) {
+        return id != null && DIFFICULTIES.contains(id);
+    }
+
+    /** Human-readable difficulty label for the UI. */
+    public static String difficultyName(String id) {
+        if (id == null || id.isEmpty()) return "Expert";
+        return Character.toUpperCase(id.charAt(0)) + id.substring(1);
+    }
+
     public static Collection<ContentData.ArenaDef> arenas() {
         return Collections.unmodifiableCollection(ARENAS.values());
     }

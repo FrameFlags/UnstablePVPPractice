@@ -46,6 +46,32 @@ class ContentTest {
     }
 
     @Test
+    void bundledArenaWorldsContainLevelAndRegionData() throws Exception {
+        ContentData.ArenaFile arenas = read("/unstablepvppractice/arenas.json", ContentData.ArenaFile.class);
+        for (ContentData.ArenaDef arena : arenas.arenas) {
+            try (InputStream in = ContentTest.class.getResourceAsStream(arena.world)) {
+                assertNotNull(in, "missing world zip " + arena.world);
+                boolean level = false;
+                int regions = 0;
+                try (java.util.zip.ZipInputStream zis = new java.util.zip.ZipInputStream(in)) {
+                    java.util.zip.ZipEntry entry;
+                    while ((entry = zis.getNextEntry()) != null) {
+                        String name = entry.getName();
+                        if (name.endsWith("level.dat")) {
+                            level = true;
+                        }
+                        if (name.contains("/region/") && name.endsWith(".mca")) {
+                            regions++;
+                        }
+                    }
+                }
+                assertTrue(level, arena.id + " world has no level.dat");
+                assertTrue(regions > 0, arena.id + " world has no region files");
+            }
+        }
+    }
+
+    @Test
     void invalidArenaDefinitionsAreRejected() {
         ContentData.ArenaFile file = new ContentData.ArenaFile();
         ContentData.ArenaDef bad = new ContentData.ArenaDef();

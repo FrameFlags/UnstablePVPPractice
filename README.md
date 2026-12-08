@@ -8,7 +8,7 @@ A Fabric mod for Minecraft 1.21.1 that turns singleplayer into an arena practice
 2. **Play Levels** shows six arena cards with item icons: Forest, Stone, Nether, End, Snow and Desert.
 3. Select an arena and press **Play**.
 4. Choose a bot count (1-20) and a kit, then **Start Match**.
-5. Fight the PrimeBot opponents in the generated arena.
+5. Fight the PrimeBot opponents inside the selected real map.
 6. Press **P** any time for the practice menu: **Pause Match**, **Resume Match**, **Stop Game**, or back to the game.
 
 Pausing freezes the timer and every opponent's AI, and damage is disabled while paused. A paused match is saved to the world, so you can leave the world, reopen it later and resume or stop it from the P menu. The remaining opponents are rebuilt when you resume; PrimeBot's internal AI state is not serialized, so a resumed match is an approximate reconstruction.
@@ -24,7 +24,18 @@ Stopping a match restores your original inventory and position exactly once and 
 
 ## Arenas
 
-Arenas are data-driven (`src/main/resources/unstablepvppractice/arenas.json`): each entry has a name, description, icon item and a block palette for the floor, walls, pillars and accents. The arena is generated in a fixed region of the current world, so no world downloads are needed.
+Each level is a **real Minecraft PvP map** bundled as a world save and installed into your `saves` folder on first play. Arenas are data-driven (`src/main/resources/unstablepvppractice/arenas.json`): each entry names the world zip, its save folder, an icon, a spawn hint and a credit.
+
+| Level | Real map | Source |
+|---|---|---|
+| Forest | Militia | CasualModernPGM/ModernMaps |
+| Stone | The High Road: Quake | CasualModernPGM/ModernMaps |
+| Nether | Pandemic | qlados/PGM-maps |
+| End | Finis | qlados/PGM-maps |
+| Snow | Cordillera | zzufx/zzuf-maps |
+| Desert | Oasis | qlados/PGM-maps |
+
+The maps are community PvP maps redistributed for personal practice use; each card and this table credit the source. Drop another world zip into `assets/unstablepvppractice/worlds/` and add an entry to `arenas.json` to add your own level.
 
 ## Kits
 

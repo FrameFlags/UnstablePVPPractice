@@ -33,6 +33,8 @@ jobs:
           mkdir -p run/mods
           cp build/libs/unstablepvppractice-0.1.0.jar run/mods/
           ls -la run/mods
+      - name: Refresh apt index (runner mirror can be stale)
+        run: sudo apt-get update
       - name: Launch Minecraft ${{ matrix.mc }} (${{ matrix.loader }})
         uses: headlesshq/mc-runtime-test@5.0.0
         with:

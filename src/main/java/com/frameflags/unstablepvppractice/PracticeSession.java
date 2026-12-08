@@ -135,6 +135,10 @@ public final class PracticeSession {
             message(player, "You already have a match. Press P to resume or stop it.");
             return;
         }
+        if (PracticeSessionStore.get(server).get(player.getUuid()) != null) {
+            message(player, "You have a saved paused match. Rejoin its world to resume or stop it first.");
+            return;
+        }
         if (!SESSIONS.isEmpty()) {
             message(player, "Another match is already running in this world.");
             return;
@@ -441,7 +445,10 @@ public final class PracticeSession {
 
         String savedDim = saved.getString("dimension");
         String currentDim = player.getServerWorld().getRegistryKey().getValue().toString();
-        if (!savedDim.isEmpty() && !savedDim.equals(currentDim)) {
+        String savedWorld = saved.getString("world");
+        String currentWorld = worldName(server);
+        if ((!savedDim.isEmpty() && !savedDim.equals(currentDim))
+                || (!savedWorld.isEmpty() && !savedWorld.equals(currentWorld))) {
             message(player, "You have a paused practice match in another world. Join that world to resume it.");
             return;
         }
@@ -604,7 +611,19 @@ public final class PracticeSession {
         nbt.putFloat("yaw", player.getYaw());
         nbt.putFloat("pitch", player.getPitch());
         nbt.putString("dimension", player.getServerWorld().getRegistryKey().getValue().toString());
+        MinecraftServer server = player.getServer();
+        nbt.putString("world", server == null ? "" : worldName(server));
         return nbt;
+    }
+
+    /** Save-folder identity: a dimension key alone is shared by every world. */
+    private static String worldName(MinecraftServer server) {
+        try {
+            java.nio.file.Path root = server.getSavePath(net.minecraft.util.WorldSavePath.ROOT);
+            return root.getFileName() == null ? "" : root.getFileName().toString();
+        } catch (RuntimeException e) {
+            return "";
+        }
     }
 
     private static void restoreNow(ServerPlayerEntity player, NbtCompound saved) {

@@ -38,6 +38,10 @@ public final class PrimeBotManager {
     // at death because toggling mid-batch must not flip pending deaths.
     private volatile boolean respawnBots = true;
 
+    // Bots owned by a suspended practice match. Every AI pass skips them;
+    // resuming removes the id and the normal pipeline picks them up again.
+    private final Set<UUID> pausedBots = new LinkedHashSet<>();
+
     /**
      * Delay between death and respawn. Long enough for the death callback and
      * the inventory drop to finish, short enough that a bot in a match is not
@@ -55,6 +59,35 @@ public final class PrimeBotManager {
      */
     public void setRespawnBots(boolean enabled) {
         this.respawnBots = enabled;
+    }
+
+    /** Current respawn policy; practice matches snapshot and restore it. */
+    public boolean respawnsEnabled() {
+        return respawnBots;
+    }
+
+    // ── Pause controls ──────────────────────────────────────────────────
+
+    /** Suspends or resumes one bot's AI passes without touching its entity. */
+    public void setPaused(UUID id, boolean paused) {
+        if (id == null) return;
+        if (paused) {
+            pausedBots.add(id);
+        } else {
+            pausedBots.remove(id);
+        }
+    }
+
+    public boolean isPaused(UUID id) {
+        return id != null && pausedBots.contains(id);
+    }
+
+    public void pauseAll(Collection<UUID> ids) {
+        if (ids != null) pausedBots.addAll(ids);
+    }
+
+    public void resumeAll(Collection<UUID> ids) {
+        if (ids != null) pausedBots.removeAll(ids);
     }
 
     // ── Spawn result ────────────────────────────────────────────────────
@@ -234,6 +267,7 @@ public final class PrimeBotManager {
         while (it.hasNext()) {
             Map.Entry<UUID, PendingDeath> entry = it.next();
             PendingDeath pending = entry.getValue();
+            if (isPaused(entry.getKey())) continue;
             if (pending.notBefore() > serverTick) continue;
 
             PrimeBotPlayerEntity bot = botsById.get(entry.getKey());
@@ -355,6 +389,7 @@ public final class PrimeBotManager {
         if (botsById.isEmpty()) return;
         List<PrimeBotPlayerEntity> snapshot = new ArrayList<>(botsById.values());
         for (PrimeBotPlayerEntity bot : snapshot) {
+            if (isPaused(bot.getId())) continue;
             try {
                 bot.tickPerception(serverTick);
             } catch (Exception e) {
@@ -372,6 +407,7 @@ public final class PrimeBotManager {
         if (botsById.isEmpty()) return;
         List<PrimeBotPlayerEntity> snapshot = new ArrayList<>(botsById.values());
         for (PrimeBotPlayerEntity bot : snapshot) {
+            if (isPaused(bot.getId())) continue;
             try {
                 bot.tickDecision(serverTick);
             } catch (Exception e) {
@@ -389,6 +425,7 @@ public final class PrimeBotManager {
         if (botsById.isEmpty()) return;
         List<PrimeBotPlayerEntity> snapshot = new ArrayList<>(botsById.values());
         for (PrimeBotPlayerEntity bot : snapshot) {
+            if (isPaused(bot.getId())) continue;
             try {
                 bot.tickDefense(serverTick);
             } catch (Exception e) {
@@ -406,6 +443,7 @@ public final class PrimeBotManager {
         if (botsById.isEmpty()) return;
         List<PrimeBotPlayerEntity> snapshot = new ArrayList<>(botsById.values());
         for (PrimeBotPlayerEntity bot : snapshot) {
+            if (isPaused(bot.getId())) continue;
             try {
                 bot.tickCombat(serverTick);
             } catch (Exception e) {
@@ -423,6 +461,7 @@ public final class PrimeBotManager {
         if (botsById.isEmpty()) return;
         List<PrimeBotPlayerEntity> snapshot = new ArrayList<>(botsById.values());
         for (PrimeBotPlayerEntity bot : snapshot) {
+            if (isPaused(bot.getId())) continue;
             try {
                 bot.tickNavigation(serverTick);
             } catch (Exception e) {
@@ -448,6 +487,7 @@ public final class PrimeBotManager {
         List<PrimeBotPlayerEntity> guardLowers = new ArrayList<>();
         List<PrimeBotPlayerEntity> rest = new ArrayList<>();
         for (PrimeBotPlayerEntity bot : snapshot) {
+            if (isPaused(bot.getId())) continue;
             if (bot.getActuator().hasPendingClearActiveItem()) {
                 guardLowers.add(bot);
             } else {
@@ -474,6 +514,7 @@ public final class PrimeBotManager {
 
         List<PrimeBotPlayerEntity> snapshot = new ArrayList<>(botsById.values());
         for (PrimeBotPlayerEntity bot : snapshot) {
+            if (isPaused(bot.getId())) continue;
             ServerPlayerEntity entity = bot.getEntity();
             if (entity == null || entity.isRemoved()) {
                 // A dead bot is between lives: the respawn schedule owns it,

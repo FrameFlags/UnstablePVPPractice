@@ -1,310 +1,686 @@
 package com.frameflags.unstablepvppractice;
 
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.mob.HostileEntity;
+import net.minecraft.entity.mob.MobEntity;
+import net.minecraft.entity.player.PlayerInventory;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.NbtElement;
+import net.minecraft.nbt.NbtList;
+import net.minecraft.registry.RegistryKey;
+import net.minecraft.registry.RegistryKeys;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.math.Box;
-import net.minecraft.util.WorldSavePath;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.World;
 
+import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-/** Server-authoritative practice session: owns the timer, soldiers and victory detection. */
+/**
+ * Server-authoritative practice match: owns the timer, the opponent roster,
+ * pause/resume, victory/defeat and the durable snapshot that lets a paused
+ * match survive leaving the world.
+ *
+ * <p>Only one match runs per server at a time. That keeps the shared PrimeBot
+ * respawn setting and the arena region unambiguous.</p>
+ */
 public final class PracticeSession {
-    private static final Map<UUID, PracticeSession> SESSIONS = new HashMap<>();
-    private static final int MISSING_ENTITY_GRACE_TICKS = 100;
+    public static final int MAX_BOTS = 20;
+    public static final int DEFAULT_BOTS = 3;
+    private static final int MISSING_BOT_GRACE_TICKS = 100;
     private static final int WIN_GRACE_TICKS = 40;
+    private static final String LOG = "[Unstable PVP Practice] ";
 
-    private final ServerPlayerEntity player;
-    private final int levelId;
-    private final int mapId;
+    public enum State { RUNNING, PAUSED, FINISHED }
+
+    private static final Map<UUID, PracticeSession> SESSIONS = new HashMap<>();
+    private static final Map<UUID, NbtCompound> PENDING_RESTORE = new HashMap<>();
+    private static boolean installed;
+    private static boolean respawnSettingSaved;
+    private static boolean previousRespawnSetting = true;
+
+    private final UUID playerId;
+    private final String arenaId;
     private final String kitId;
-    private final Set<UUID> soldiers = new HashSet<>();
-    private final Map<UUID, Integer> missingTicks = new HashMap<>();
+    private final int initialBotCount;
+    private final Set<UUID> aliveBots = new LinkedHashSet<>();
+    private final Map<UUID, String> botNames = new LinkedHashMap<>();
+    private final Map<UUID, Vec3d> botPositions = new LinkedHashMap<>();
+    private final Map<UUID, Integer> missingSince = new HashMap<>();
+    private NbtCompound savedPlayer;
+    private MinecraftServer server;
     private int ticks;
-    private boolean finished;
+    private int defeatedBots;
+    private State state = State.RUNNING;
+    private boolean usingFallbackMobs;
+    private boolean restorePending;
 
-    private PracticeSession(ServerPlayerEntity player, int levelId, int mapId, String kitId) {
-        this.player = player;
-        this.levelId = levelId;
-        this.mapId = mapId;
+    private PracticeSession(UUID playerId, String arenaId, String kitId,
+                            int initialBotCount, NbtCompound savedPlayer) {
+        this.playerId = playerId;
+        this.arenaId = arenaId;
         this.kitId = kitId;
+        this.initialBotCount = initialBotCount;
+        this.savedPlayer = savedPlayer == null ? new NbtCompound() : savedPlayer;
     }
 
-    public static void start(ServerPlayerEntity player, int levelId, int mapId, String kitId) {
-        KitDefinition kit = PracticeContent.kit(kitId);
-        if (kit == null) {
-            player.sendMessage(Text.literal("[Unstable PVP Practice] Unknown kit: " + kitId), false);
+    // ── Wiring ──────────────────────────────────────────────────────────
+
+    public static void install() {
+        if (installed) {
             return;
         }
+        installed = true;
 
-        // New flow: levelId encodes FightMode (1..4) from KitSelectionScreen.
-        // Legacy flow: levelId may be a levels.json id.
-        FightMode mode = FightMode.fromId(levelId);
-        ContentData.LevelDef level = createLevelFromMode(mode, FightType.fromId(mapId));
-        ContentData.LevelDef legacy = PracticeContent.level(levelId);
-        // If this looks like a legacy levels.json id outside 1..4, prefer legacy.
-        if ((levelId < 1 || levelId > FightMode.values().length) && legacy != null) {
-            level = legacy;
-        }
-        if (level == null) {
-            player.sendMessage(Text.literal("[Unstable PVP Practice] Unknown level/mode."), false);
-            return;
-        }
-
-        ServerWorld world = player.getServerWorld();
-        FightType fightType = FightType.fromId(mapId);
-        MapProfile profile = MapProfile.forType(fightType);
-        boolean isBundledFightWorld = isBundledFightWorld(world);
-
-        double playerX, playerY, playerZ, botBaseX, botBaseZ, botY;
-        if (isBundledFightWorld) {
-            int anchorX = world.getSpawnPos().getX();
-            int anchorY = world.getSpawnPos().getY();
-            int anchorZ = world.getSpawnPos().getZ();
-            if (!profile.useWorldSpawnFallback()) {
-                anchorX = profile.playerSpawnX();
-                anchorY = profile.playerSpawnY();
-                anchorZ = profile.playerSpawnZ();
-            }
-            int safeY = findSafeY(world, anchorX, anchorY, anchorZ);
-            if (profile.useWorldSpawnFallback()) {
-                playerX = anchorX + 0.5;
-                playerY = safeY;
-                playerZ = anchorZ - 8.0;
-                botBaseX = anchorX + 0.5;
-                botBaseZ = anchorZ + 8.0;
-                botY = safeY;
-            } else {
-                playerX = profile.playerSpawnX() + 0.5;
-                playerY = findSafeY(world, profile.playerSpawnX(), profile.playerSpawnY(), profile.playerSpawnZ());
-                playerZ = profile.playerSpawnZ() + 0.5;
-                botBaseX = profile.botSpawnX() + 0.5;
-                botBaseZ = profile.botSpawnZ() + 0.5;
-                botY = findSafeY(world, profile.botSpawnX(), profile.botSpawnY(), profile.botSpawnZ());
-            }
-            UnstablePVPPractice.LOGGER.info("[USP] Bundled fight world detected; anchoring at player({}, {}, {}) bot({}, {}, {})",
-                    playerX, playerY, playerZ, botBaseX, botY, botBaseZ);
-        } else {
-            ArenaManager.prepare(world, mapId);
-            playerX = ArenaManager.CENTER_X;
-            playerY = ArenaManager.FLOOR_Y + 1;
-            playerZ = ArenaManager.CENTER_Z - 8;
-            botBaseX = ArenaManager.CENTER_X;
-            botBaseZ = ArenaManager.CENTER_Z + 8;
-            botY = ArenaManager.FLOOR_Y + 1;
-        }
-
-        player.teleport(world, playerX, playerY, playerZ, 0.0f, 0.0f);
-        SoldierFactory.applyKit(player, kit);
-
-        // Clean up any previous session for this player.
-        PracticeSession old = SESSIONS.remove(player.getUuid());
-        if (old != null) {
-            old.discardSoldiers(world);
-        }
-        // Also clear leftover tagged soldiers near the arena to avoid stale wins.
-        clearTaggedSoldiers(world, botBaseX, botY, botBaseZ, 128.0);
-
-        PracticeSession session = new PracticeSession(player, levelId, mapId, kitId);
-        session.spawn(world, level, botBaseX, botBaseZ, botY);
-        SESSIONS.put(player.getUuid(), session);
-
-        player.sendMessage(Text.literal("[Unstable PVP Practice] " + level.name + " | kit=" + kit.name() + " | bots=" + session.soldiers.size()), false);
-        UnstablePVPPractice.LOGGER.info("USP_SESSION_START: mode={} fight={} kit={} soldiers={} bundled={}",
-                levelId, mapId, kitId, session.soldiers.size(), isBundledFightWorld);
-    }
-
-    private static boolean isBundledFightWorld(ServerWorld world) {
-        String levelName = world.getServer().getSaveProperties().getLevelName();
-        if (levelName != null) {
-            String lower = levelName.toLowerCase();
-            if (lower.contains("neth pot") || lower.contains("nethpot") || lower.contains("unstablesmp_nethpot")
-                    || lower.contains("unstablesmp_lawfight") || lower.contains("unstablesmp_nullfight")) {
-                return true;
-            }
-        }
-        try {
-            java.nio.file.Path root = world.getServer().getSavePath(WorldSavePath.ROOT);
-            String folder = root.getFileName() == null ? "" : root.getFileName().toString().toLowerCase();
-            if (folder.contains("unstablesmp_nethpot")
-                    || folder.contains("neth pot") || folder.contains("nethpot")) {
-                return true;
-            }
-        } catch (Exception ignored) {
-            // Fall through to false; detection is best-effort.
-        }
-        return false;
-    }
-
-    private static int findSafeY(ServerWorld world, int x, int hintY, int z) {
-        net.minecraft.util.math.BlockPos.Mutable pos = new net.minecraft.util.math.BlockPos.Mutable(x, hintY, z);
-        int top = Math.min(world.getTopY() - 2, hintY + 64);
-        int bottom = Math.max(world.getBottomY() + 1, hintY - 64);
-        // Prefer first air space with solid ground at or above hint.
-        for (int y = hintY; y <= top; y++) {
-            pos.set(x, y, z);
-            net.minecraft.util.math.BlockPos below = pos.down();
-            if (world.getBlockState(pos).isAir()
-                    && world.getBlockState(pos.up()).isAir()
-                    && world.getBlockState(below).isSolidBlock(world, below)) {
-                return y;
-            }
-        }
-        for (int y = hintY - 1; y >= bottom; y--) {
-            pos.set(x, y, z);
-            net.minecraft.util.math.BlockPos below = pos.down();
-            if (world.getBlockState(pos).isAir()
-                    && world.getBlockState(pos.up()).isAir()
-                    && world.getBlockState(below).isSolidBlock(world, below)) {
-                return y;
-            }
-        }
-        return hintY;
-    }
-
-    private void spawn(ServerWorld world, ContentData.LevelDef level, double botBaseX, double botBaseZ, double botY) {
-        int index = 0;
-        int total = totalCount(level);
-        for (ContentData.WaveDef wave : level.waves) {
-            for (int i = 0; i < wave.count; i++) {
-                // Spread bots in a line/arc on their side
-                double spread = (index - (total - 1) / 2.0) * 1.5;
-                double x = botBaseX + spread;
-                double z = botBaseZ + (index % 3) * 2.0; // slight depth variation
-                // Keep within reasonable bounds
-                x = Math.max(botBaseX - 30, Math.min(botBaseX + 30, x));
-                z = Math.max(botBaseZ - 5, Math.min(botBaseZ + 20, z));
-                LivingEntity soldier = SoldierFactory.spawnSoldier(world, wave.kind, x, botY, z, FightType.fromId(mapId));
-                soldiers.add(soldier.getUuid());
-                index++;
-            }
-        }
-    }
-
-    private static int totalCount(ContentData.LevelDef level) {
-        int total = 0;
-        for (ContentData.WaveDef wave : level.waves) {
-            total += wave.count;
-        }
-        return total;
-    }
-
-    private void discardSoldiers(ServerWorld world) {
-        for (UUID id : soldiers) {
-            Entity e = world.getEntity(id);
-            if (e != null) e.discard();
-        }
-        soldiers.clear();
-        missingTicks.clear();
-    }
-
-    private static void clearTaggedSoldiers(ServerWorld world, double x, double y, double z, double radius) {
-        Box box = new Box(x - radius, y - 64, z - radius, x + radius, y + 128, z + radius);
-        for (Entity e : world.getOtherEntities(null, box, ent -> ent.getCommandTags().contains(SoldierFactory.SOLDIER_TAG))) {
-            e.discard();
-        }
-    }
-
-    private static ContentData.LevelDef createLevelFromMode(FightMode mode, FightType fightType) {
-        ContentData.LevelDef def = new ContentData.LevelDef();
-        def.id = mode.ordinal() + 1;
-        def.name = mode.displayName + " " + fightType.displayName;
-        def.description = "Fight " + mode.botCount + " bots (" + fightType.displayName + ")";
-        def.waves = new java.util.ArrayList<>();
-        int remaining = Math.max(1, mode.botCount);
-        // Bosses for big modes; keep counts sane for runtime.
-        if (mode == FightMode.ONE_V_THOUSAND) {
-            ContentData.WaveDef boss = new ContentData.WaveDef();
-            boss.kind = "null";
-            boss.count = 1;
-            def.waves.add(boss);
-            remaining -= 1;
-        }
-        if (mode == FightMode.ONE_V_HUNDRED || mode == FightMode.ONE_V_THOUSAND) {
-            ContentData.WaveDef elite = new ContentData.WaveDef();
-            elite.kind = "elite";
-            elite.count = mode == FightMode.ONE_V_THOUSAND ? 25 : 10;
-            elite.count = Math.min(elite.count, Math.max(0, remaining));
-            if (elite.count > 0) {
-                def.waves.add(elite);
-                remaining -= elite.count;
-            }
-        }
-        ContentData.WaveDef normal = new ContentData.WaveDef();
-        normal.kind = "normal";
-        normal.count = Math.max(0, remaining);
-        if (normal.count > 0) def.waves.add(normal);
-        return def;
-    }
-
-    public static void tick(MinecraftServer server) {
-        // Suppress natural hostiles, but never touch our tagged soldiers.
-        if (server.getTicks() % 100 == 0) {
-            Box everything = new Box(-30_000_000, -64, -30_000_000, 30_000_000, 320, 30_000_000);
-            for (ServerWorld world : server.getWorlds()) {
-                for (HostileEntity hostile : world.getEntitiesByClass(HostileEntity.class, everything,
-                        entity -> !entity.getCommandTags().contains(SoldierFactory.SOLDIER_TAG))) {
-                    hostile.discard();
+        ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) ->
+                onLivingDeath(entity));
+        // A paused match is a real truce: neither side can take damage while
+        // the timer is stopped, even though the server keeps ticking.
+        ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
+            for (PracticeSession session : SESSIONS.values()) {
+                if (session.state != State.PAUSED) {
+                    continue;
+                }
+                if (entity.getUuid().equals(session.playerId)
+                        || session.aliveBots.contains(entity.getUuid())) {
+                    return false;
                 }
             }
+            return true;
+        });
+        ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) ->
+                onRespawn(newPlayer));
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
+                onDisconnect(handler.player));
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
+                onJoin(handler.player));
+        ServerLifecycleEvents.SERVER_STOPPING.register(PracticeSession::onServerStopping);
+    }
+
+    // ── Start ───────────────────────────────────────────────────────────
+
+    public static void start(ServerPlayerEntity player, String arenaId, String kitId, int botCount) {
+        MinecraftServer server = player.getServer();
+        if (server == null) {
+            return;
+        }
+        ContentData.ArenaDef arena = PracticeContent.arena(arenaId);
+        KitDefinition kit = PracticeContent.kit(kitId);
+        if (arena == null) {
+            message(player, "Unknown arena: " + arenaId);
+            return;
+        }
+        if (kit == null) {
+            message(player, "Unknown kit: " + kitId);
+            return;
+        }
+        if (SESSIONS.containsKey(player.getUuid())) {
+            message(player, "You already have a match. Press P to resume or stop it.");
+            return;
+        }
+        if (!SESSIONS.isEmpty()) {
+            message(player, "Another match is already running in this world.");
+            return;
+        }
+        if (!player.isAlive()) {
+            message(player, "You cannot start a match while dead.");
+            return;
         }
 
-        // Drive pragmatic combat AI for tagged practice bots.
-        for (ServerWorld world : server.getWorlds()) {
-            BotBrain.tick(world);
+        int count = Math.max(1, Math.min(MAX_BOTS, botCount));
+        ServerWorld world = player.getServerWorld();
+        NbtCompound saved = capturePlayer(player);
+
+        ArenaManager.prepare(world, arena);
+        double[] spawn = ArenaManager.playerSpawn();
+        player.teleport(world, spawn[0], spawn[1], spawn[2], 0.0f, 0.0f);
+        KitApplier.apply(player, kit);
+
+        PracticeSession session = new PracticeSession(player.getUuid(), arenaId, kitId, count, saved);
+        session.server = server;
+
+        PrimeBotAdapter.SpawnResult result =
+                PrimeBotAdapter.spawnBots(server, world, player, count, kitId);
+        if (result.ok()) {
+            for (int i = 0; i < result.botIds().size(); i++) {
+                UUID id = result.botIds().get(i);
+                session.aliveBots.add(id);
+                session.botNames.put(id, "PVPBot" + (i + 1));
+                double[] pos = ArenaManager.botSpawn(i, count);
+                session.botPositions.put(id, new Vec3d(pos[0], pos[1], pos[2]));
+            }
+        } else if (!PrimeBotAdapter.available(server)) {
+            session.spawnFallbackMobs(world, count);
+            message(player, "PrimeBot is unavailable; spawned practice soldiers instead.");
+        } else {
+            restoreNow(player, saved);
+            message(player, "Could not start match: " + result.detail());
+            return;
         }
 
-        Iterator<Map.Entry<UUID, PracticeSession>> sessions = SESSIONS.entrySet().iterator();
-        while (sessions.hasNext()) {
-            PracticeSession session = sessions.next().getValue();
-            if (session.player.isRemoved() || !session.player.isAlive()) {
-                sessions.remove();
+        session.saveRespawnSetting(server);
+        SESSIONS.put(player.getUuid(), session);
+        session.persist(server, "RUNNING");
+        session.sendStatus(player);
+        message(player, "Match started: " + arena.name + " | kit=" + kit.name()
+                + " | bots=" + count + " | pause any time with P");
+        UnstablePVPPractice.LOGGER.info("UVPP_SESSION_START: arena={} kit={} bots={} primebot={}",
+                arenaId, kitId, count, !session.usingFallbackMobs);
+    }
+
+    private void spawnFallbackMobs(ServerWorld world, int count) {
+        usingFallbackMobs = true;
+        for (int i = 0; i < count; i++) {
+            double[] pos = ArenaManager.botSpawn(i, count);
+            LivingEntity soldier = SoldierFactory.spawnSoldier(
+                    world, "normal", pos[0], pos[1], pos[2], FightType.NETH_POT);
+            if (soldier == null) {
                 continue;
             }
+            aliveBots.add(soldier.getUuid());
+            botNames.put(soldier.getUuid(), "Soldier" + (i + 1));
+            botPositions.put(soldier.getUuid(), new Vec3d(pos[0], pos[1], pos[2]));
+        }
+    }
+
+    // ── Pause / resume / stop ───────────────────────────────────────────
+
+    public static void setPaused(ServerPlayerEntity player, boolean paused) {
+        PracticeSession session = SESSIONS.get(player.getUuid());
+        if (session == null || session.state == State.FINISHED) {
+            message(player, "No active match.");
+            return;
+        }
+        if (paused && session.state == State.RUNNING) {
+            session.state = State.PAUSED;
+            session.applyPause(true);
+            session.persist(player.getServer(), "PAUSED");
+            session.sendStatus(player);
+            message(player, "Match paused. Resume any time with P.");
+        } else if (!paused && session.state == State.PAUSED) {
+            session.state = State.RUNNING;
+            session.applyPause(false);
+            session.persist(player.getServer(), "RUNNING");
+            session.sendStatus(player);
+            message(player, "Match resumed.");
+        }
+    }
+
+    public static void stop(ServerPlayerEntity player, boolean notify) {
+        PracticeSession session = SESSIONS.get(player.getUuid());
+        if (session == null) {
+            if (notify) {
+                message(player, "No active match.");
+            }
+            return;
+        }
+        session.state = State.FINISHED;
+        session.practiceCleanup(player.getServer(), player, true);
+        if (notify) {
+            message(player, "Match stopped. Your inventory was restored.");
+        }
+    }
+
+    private void applyPause(boolean paused) {
+        if (server == null) {
+            return;
+        }
+        if (usingFallbackMobs) {
+            ServerWorld world = server.getWorld(botWorldKey());
+            if (world != null) {
+                for (UUID id : aliveBots) {
+                    Entity entity = world.getEntity(id);
+                    if (entity instanceof MobEntity mob) {
+                        mob.setAiDisabled(paused);
+                    }
+                }
+            }
+        } else if (paused) {
+            PrimeBotAdapter.pause(server, aliveBots);
+        } else {
+            PrimeBotAdapter.resume(server, aliveBots);
+        }
+    }
+
+    private RegistryKey<World> botWorldKey() {
+        Identifier dim = Identifier.tryParse(savedPlayer.getString("dimension"));
+        return RegistryKey.of(RegistryKeys.WORLD,
+                dim == null ? World.OVERWORLD.getValue() : dim);
+    }
+
+    // ── Tick ────────────────────────────────────────────────────────────
+
+    public static void tick(MinecraftServer server) {
+        if (SESSIONS.isEmpty()) {
+            return;
+        }
+        for (PracticeSession session : new ArrayList<>(SESSIONS.values())) {
             session.tickOne(server);
+        }
+        if (server.getTicks() % 100 == 0) {
+            suppressHostiles(server);
         }
     }
 
     private void tickOne(MinecraftServer server) {
-        if (finished) {
+        ServerPlayerEntity player = server.getPlayerManager().getPlayer(playerId);
+        if (player == null || player.isRemoved()) {
+            suspendForDisconnect(server);
             return;
         }
-        ticks++;
-
-        Iterator<UUID> iterator = soldiers.iterator();
-        while (iterator.hasNext()) {
-            UUID id = iterator.next();
-            Entity soldier = player.getServerWorld().getEntity(id);
-            if (soldier != null && soldier.isAlive()) {
-                missingTicks.remove(id);
-                continue;
-            }
-            // A missing entity can mean "unloaded chunk" or "not spawned yet in edge cases".
-            // Do not count it as dead until it has been missing for a grace period.
-            int missing = missingTicks.getOrDefault(id, 0) + 1;
-            if (soldier == null && missing < MISSING_ENTITY_GRACE_TICKS) {
-                missingTicks.put(id, missing);
-                continue;
-            }
-            missingTicks.remove(id);
-            iterator.remove();
+        if (!player.isAlive() && state != State.FINISHED) {
+            defeat(server, player);
+            return;
+        }
+        if (state != State.RUNNING) {
+            return;
         }
 
-        if (soldiers.isEmpty() && ticks >= WIN_GRACE_TICKS) {
-            finished = true;
-            ServerPlayNetworking.send(player, new PracticeNetworking.WinPayload(levelId, mapId, kitId, ticks));
-            UnstablePVPPractice.LOGGER.info("USP_SESSION_WIN: level={} ticks={} seconds={}",
-                    levelId, ticks, String.format("%.2f", ticks / 20.0));
+        ticks++;
+
+        for (UUID id : new ArrayList<>(aliveBots)) {
+            if (PrimeBotAdapter.isDefeated(server, id)) {
+                int since = missingSince.computeIfAbsent(id, key -> ticks);
+                if (ticks - since >= MISSING_BOT_GRACE_TICKS) {
+                    markDefeated(id);
+                }
+            } else {
+                missingSince.remove(id);
+            }
+        }
+
+        if (ticks % 20 == 0) {
+            sendStatus(player);
+        }
+
+        if (aliveBots.isEmpty() && ticks >= WIN_GRACE_TICKS) {
+            win(server, player);
+        }
+    }
+
+    private void markDefeated(UUID id) {
+        if (!aliveBots.remove(id)) {
+            return;
+        }
+        defeatedBots++;
+        missingSince.remove(id);
+        ServerPlayerEntity player = server == null ? null
+                : server.getPlayerManager().getPlayer(playerId);
+        if (player != null) {
+            sendStatus(player);
+        }
+        if (server != null) {
+            persist(server, state == State.PAUSED ? "PAUSED" : "RUNNING");
+        }
+    }
+
+    private void win(MinecraftServer server, ServerPlayerEntity player) {
+        state = State.FINISHED;
+        ServerPlayNetworking.send(player,
+                new PracticeNetworking.WinPayload(arenaId, kitId, ticks, initialBotCount));
+        practiceCleanup(server, player, true);
+    }
+
+    private void defeat(MinecraftServer server, ServerPlayerEntity player) {
+        state = State.FINISHED;
+        restorePending = true;
+        PENDING_RESTORE.put(playerId, savedPlayer);
+        // Keep the snapshot so the original inventory survives a crash between
+        // death and respawn; it is deleted once the restart completes.
+        NbtCompound snapshot = toNbt();
+        snapshot.putString("state", "RESTORE_PENDING");
+        snapshot.putBoolean("restorePending", true);
+        PracticeSessionStore.get(server).put(playerId, snapshot);
+        ServerPlayNetworking.send(player,
+                new PracticeNetworking.DefeatPayload(arenaId, kitId, ticks));
+        removeMatchBots(server);
+        restoreRespawnSetting(server);
+        sendInactiveStatus(player);
+        SESSIONS.remove(playerId);
+    }
+
+    private void suspendForDisconnect(MinecraftServer server) {
+        if (state == State.FINISHED) {
+            SESSIONS.remove(playerId);
+            return;
+        }
+        state = State.PAUSED;
+        if (server != null) {
+            persist(server, "PAUSED");
+            removeMatchBots(server);
+            restoreRespawnSetting(server);
+        }
+        SESSIONS.remove(playerId);
+    }
+
+    // ── Events ─────────────────────────────────────────────────────────
+
+    private static void onLivingDeath(LivingEntity entity) {
+        if (entity == null) {
+            return;
+        }
+        UUID id = entity.getUuid();
+        for (PracticeSession session : new ArrayList<>(SESSIONS.values())) {
+            if (session.aliveBots.contains(id)) {
+                session.markDefeated(id);
+                return;
+            }
+        }
+    }
+
+    private static void onRespawn(ServerPlayerEntity player) {
+        NbtCompound saved = PENDING_RESTORE.remove(player.getUuid());
+        if (saved != null) {
+            restoreNow(player, saved);
+            MinecraftServer server = player.getServer();
+            if (server != null) {
+                PracticeSessionStore.get(server).remove(player.getUuid());
+            }
+        }
+    }
+
+    private static void onDisconnect(ServerPlayerEntity player) {
+        if (player == null) {
+            return;
+        }
+        PracticeSession session = SESSIONS.get(player.getUuid());
+        if (session == null || session.state == State.FINISHED) {
+            return;
+        }
+        session.suspendForDisconnect(player.getServer());
+    }
+
+    private static void onJoin(ServerPlayerEntity player) {
+        if (player == null) {
+            return;
+        }
+        MinecraftServer server = player.getServer();
+        if (server == null) {
+            return;
+        }
+        PracticeSessionStore store = PracticeSessionStore.get(server);
+        NbtCompound snapshot = store.get(player.getUuid());
+        if (snapshot == null) {
+            return;
+        }
+        // Let the join finish before spawning fake players or moving the player.
+        server.execute(() -> restoreSavedMatch(server, player, snapshot));
+    }
+
+    private static void restoreSavedMatch(MinecraftServer server, ServerPlayerEntity player,
+                                          NbtCompound snapshot) {
+        if (player == null || player.isRemoved()) {
+            return;
+        }
+        PracticeSessionStore store = PracticeSessionStore.get(server);
+        NbtCompound saved = snapshot.getCompound("savedPlayer");
+        if (snapshot.getBoolean("restorePending")
+                || "RESTORE_PENDING".equals(snapshot.getString("state"))) {
+            restoreNow(player, saved);
+            store.remove(player.getUuid());
+            message(player, "Restored your inventory from a finished practice match.");
+            return;
+        }
+
+        String savedDim = saved.getString("dimension");
+        String currentDim = player.getServerWorld().getRegistryKey().getValue().toString();
+        if (!savedDim.isEmpty() && !savedDim.equals(currentDim)) {
+            message(player, "You have a paused practice match in another world. Join that world to resume it.");
+            return;
+        }
+        if (SESSIONS.containsKey(player.getUuid()) || !SESSIONS.isEmpty()) {
+            message(player, "A paused practice match is saved, but another match is running.");
+            return;
+        }
+
+        PracticeSession session = fromNbt(player.getUuid(), snapshot);
+        session.server = server;
+        SESSIONS.put(player.getUuid(), session);
+        session.restore(server, player);
+    }
+
+    private static void onServerStopping(MinecraftServer server) {
+        for (PracticeSession session : new ArrayList<>(SESSIONS.values())) {
+            session.state = State.PAUSED;
+            session.persist(server, "PAUSED");
+            session.restoreRespawnSetting(server);
+        }
+        SESSIONS.clear();
+    }
+
+    // ── Restore from disk ──────────────────────────────────────────────
+
+    private static PracticeSession fromNbt(UUID playerId, NbtCompound nbt) {
+        PracticeSession session = new PracticeSession(
+                playerId,
+                nbt.getString("arena"),
+                nbt.getString("kit"),
+                nbt.getInt("initialBots"),
+                nbt.getCompound("savedPlayer"));
+        session.ticks = nbt.getInt("ticks");
+        session.defeatedBots = nbt.getInt("defeated");
+        session.state = State.PAUSED;
+        return session;
+    }
+
+    private void restore(MinecraftServer server, ServerPlayerEntity player) {
+        ContentData.ArenaDef arena = PracticeContent.arena(arenaId);
+        if (arena == null) {
+            PracticeSessionStore.get(server).remove(playerId);
+            message(player, "Saved match used an arena that no longer exists; cleared.");
+            SESSIONS.remove(playerId);
+            return;
+        }
+
+        ServerWorld world = player.getServerWorld();
+        ArenaManager.prepare(world, arena);
+        double[] spawn = ArenaManager.playerSpawn();
+        player.teleport(world, spawn[0], spawn[1], spawn[2], 0.0f, 0.0f);
+
+        NbtList savedBots = savedPlayer.getList("aliveBots", NbtElement.COMPOUND_TYPE);
+        int restored = 0;
+        for (int i = 0; i < savedBots.size(); i++) {
+            NbtCompound entry = savedBots.getCompound(i);
+            String name = entry.getString("name");
+            Vec3d pos = new Vec3d(entry.getDouble("x"), entry.getDouble("y"), entry.getDouble("z"));
+            PrimeBotAdapter.SpawnResult result = PrimeBotAdapter.spawnBot(
+                    server, world, player, name, pos, kitId);
+            if (!result.ok()) {
+                UnstablePVPPractice.LOGGER.warn("UVPP_RESTORE_SPAWN_FAILED: {}", result.detail());
+                continue;
+            }
+            UUID id = result.botIds().get(0);
+            aliveBots.add(id);
+            botNames.put(id, name);
+            botPositions.put(id, pos);
+            restored++;
+        }
+        if (restored == 0 && !savedBots.isEmpty()) {
+            message(player, "Could not rebuild your opponents. Stop the match with P to restore your inventory.");
+        }
+
+        saveRespawnSetting(server);
+        applyPause(true);
+        persist(server, "PAUSED");
+        sendStatus(player);
+        message(player, "Paused match found: " + arena.name + " | bots left=" + aliveBots.size()
+                + " | press P to resume or stop.");
+    }
+
+    // ── Cleanup ────────────────────────────────────────────────────────
+
+    private void removeMatchBots(MinecraftServer server) {
+        if (usingFallbackMobs) {
+            ServerWorld world = server.getWorld(botWorldKey());
+            if (world != null) {
+                for (UUID id : aliveBots) {
+                    Entity entity = world.getEntity(id);
+                    if (entity != null) {
+                        entity.discard();
+                    }
+                }
+            }
+        } else {
+            PrimeBotAdapter.remove(server, aliveBots);
+        }
+        aliveBots.clear();
+        missingSince.clear();
+    }
+
+    /** Removes bots/entities, restores player state, clears the saved entry. */
+    private void practiceCleanup(MinecraftServer server, ServerPlayerEntity player,
+                                 boolean restoreInventory) {
+        removeMatchBots(server);
+        restoreRespawnSetting(server);
+        if (restoreInventory && player != null) {
+            if (player.isAlive()) {
+                restoreNow(player, savedPlayer);
+            } else {
+                PENDING_RESTORE.put(playerId, savedPlayer);
+            }
+        }
+        if (server != null) {
+            PracticeSessionStore.get(server).remove(playerId);
+        }
+        if (player != null) {
+            sendInactiveStatus(player);
+        }
+        SESSIONS.remove(playerId);
+        restorePending = false;
+    }
+
+    private void saveRespawnSetting(MinecraftServer server) {
+        if (!respawnSettingSaved) {
+            previousRespawnSetting = PrimeBotAdapter.respawnsEnabled(server);
+            respawnSettingSaved = true;
+        }
+        PrimeBotAdapter.setRespawnsEnabled(server, false);
+    }
+
+    private void restoreRespawnSetting(MinecraftServer server) {
+        if (server != null && respawnSettingSaved) {
+            PrimeBotAdapter.setRespawnsEnabled(server, previousRespawnSetting);
+            respawnSettingSaved = false;
+        }
+    }
+
+    private static void suppressHostiles(MinecraftServer server) {
+        Box everything = new Box(-30_000_000, -64, -30_000_000, 30_000_000, 320, 30_000_000);
+        for (ServerWorld world : server.getWorlds()) {
+            for (HostileEntity hostile : world.getEntitiesByClass(HostileEntity.class, everything,
+                    entity -> !entity.getCommandTags().contains(SoldierFactory.SOLDIER_TAG))) {
+                hostile.discard();
+            }
+        }
+    }
+
+    // ── Player state ──────────────────────────────────────────────────
+
+    private static NbtCompound capturePlayer(ServerPlayerEntity player) {
+        NbtCompound nbt = new NbtCompound();
+        PlayerInventory inventory = player.getInventory();
+        nbt.put("inventory", inventory.writeNbt(new NbtList()));
+        nbt.putInt("selected", inventory.selectedSlot);
+        nbt.putDouble("x", player.getX());
+        nbt.putDouble("y", player.getY());
+        nbt.putDouble("z", player.getZ());
+        nbt.putFloat("yaw", player.getYaw());
+        nbt.putFloat("pitch", player.getPitch());
+        nbt.putString("dimension", player.getServerWorld().getRegistryKey().getValue().toString());
+        return nbt;
+    }
+
+    private static void restoreNow(ServerPlayerEntity player, NbtCompound saved) {
+        if (saved == null || !saved.contains("inventory", NbtElement.LIST_TYPE)) {
+            return;
+        }
+        PlayerInventory inventory = player.getInventory();
+        inventory.clear();
+        inventory.readNbt(saved.getList("inventory", NbtElement.COMPOUND_TYPE));
+        inventory.selectedSlot = Math.max(0, Math.min(8, saved.getInt("selected")));
+        player.currentScreenHandler.sendContentUpdates();
+
+        MinecraftServer server = player.getServer();
+        if (server != null) {
+            Identifier dim = Identifier.tryParse(saved.getString("dimension"));
+            ServerWorld target = dim == null ? null
+                    : server.getWorld(RegistryKey.of(RegistryKeys.WORLD, dim));
+            if (target != null) {
+                player.teleport(target, saved.getDouble("x"), saved.getDouble("y"),
+                        saved.getDouble("z"), saved.getFloat("yaw"), saved.getFloat("pitch"));
+            }
+        }
+    }
+
+    // ── Persistence ────────────────────────────────────────────────────
+
+    private void persist(MinecraftServer server, String stateName) {
+        if (server == null) {
+            return;
+        }
+        NbtCompound nbt = toNbt();
+        nbt.putString("state", stateName);
+        nbt.putBoolean("restorePending", restorePending);
+        PracticeSessionStore.get(server).put(playerId, nbt);
+    }
+
+    private NbtCompound toNbt() {
+        NbtCompound nbt = new NbtCompound();
+        nbt.putString("arena", arenaId);
+        nbt.putString("kit", kitId);
+        nbt.putInt("initialBots", initialBotCount);
+        nbt.putInt("defeated", defeatedBots);
+        nbt.putInt("ticks", ticks);
+        nbt.putString("state", state.name());
+
+        NbtList list = new NbtList();
+        for (UUID id : aliveBots) {
+            NbtCompound entry = new NbtCompound();
+            entry.putString("name", botNames.getOrDefault(id, "PVPBot1"));
+            Vec3d pos = botPositions.getOrDefault(id, Vec3d.ZERO);
+            entry.putDouble("x", pos.x);
+            entry.putDouble("y", pos.y);
+            entry.putDouble("z", pos.z);
+            list.add(entry);
+        }
+        savedPlayer.put("aliveBots", list);
+        nbt.put("savedPlayer", savedPlayer);
+        return nbt;
+    }
+
+    // ── Messaging ─────────────────────────────────────────────────────
+
+    private void sendStatus(ServerPlayerEntity player) {
+        ServerPlayNetworking.send(player, new PracticeNetworking.StatusPayload(
+                true, state == State.PAUSED, arenaId, kitId, aliveBots.size(),
+                initialBotCount, defeatedBots, ticks));
+    }
+
+    private void sendInactiveStatus(ServerPlayerEntity player) {
+        ServerPlayNetworking.send(player, new PracticeNetworking.StatusPayload(
+                false, false, arenaId, kitId, 0, initialBotCount, defeatedBots, ticks));
+    }
+
+    private static void message(ServerPlayerEntity player, String text) {
+        if (player != null) {
+            player.sendMessage(Text.literal(LOG + text), false);
         }
     }
 }

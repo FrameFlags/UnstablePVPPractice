@@ -18,6 +18,7 @@ public final class PracticeContent {
     private static final Gson GSON = new Gson();
     private static final Map<String, KitDefinition> KITS = new LinkedHashMap<>();
     private static final Map<Integer, ContentData.LevelDef> LEVELS = new LinkedHashMap<>();
+    private static final Map<String, ContentData.ArenaDef> ARENAS = new LinkedHashMap<>();
     private static final List<String> ERRORS = new ArrayList<>();
 
     private PracticeContent() {
@@ -26,6 +27,7 @@ public final class PracticeContent {
     public static void load() {
         KITS.clear();
         LEVELS.clear();
+        ARENAS.clear();
         ERRORS.clear();
 
         MapProfile.load();
@@ -36,6 +38,17 @@ public final class PracticeContent {
             KITS.put(e.getKey(), e.getValue());
         }
         ERRORS.addAll(validateKits(KITS));
+
+        ContentData.ArenaFile arenaFile =
+                read("/unstablepvppractice/arenas.json", ContentData.ArenaFile.class);
+        ERRORS.addAll(ContentData.validateArenas(arenaFile));
+        if (arenaFile != null && arenaFile.arenas != null) {
+            for (ContentData.ArenaDef arena : arenaFile.arenas) {
+                if (arena != null && arena.id != null) {
+                    ARENAS.put(arena.id, arena);
+                }
+            }
+        }
 
         ContentData.LevelFile levelFile = read("/unstablepvppractice/levels.json", ContentData.LevelFile.class);
         ERRORS.addAll(ContentData.validateLevels(levelFile));
@@ -90,6 +103,14 @@ public final class PracticeContent {
 
     public static Collection<ContentData.LevelDef> levels() {
         return Collections.unmodifiableCollection(LEVELS.values());
+    }
+
+    public static Collection<ContentData.ArenaDef> arenas() {
+        return Collections.unmodifiableCollection(ARENAS.values());
+    }
+
+    public static ContentData.ArenaDef arena(String id) {
+        return ARENAS.get(id);
     }
 
     public static KitDefinition kit(String id) {

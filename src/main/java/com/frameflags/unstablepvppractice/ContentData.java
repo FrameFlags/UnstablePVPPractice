@@ -135,4 +135,57 @@ public final class ContentData {
         }
         return errors;
     }
+
+    /** One selectable arena: metadata plus the block palette used to build it. */
+    public static final class ArenaDef {
+        public String id;
+        public String name;
+        public String description;
+        public String icon;
+        public String floor;
+        public String wall;
+        public String pillar;
+        public String accent;
+    }
+
+    public static final class ArenaFile {
+        public List<ArenaDef> arenas = new ArrayList<>();
+    }
+
+    private static final String ARENA_ID_PATTERN = "^[a-z0-9_]+$";
+
+    public static List<String> validateArenas(ArenaFile arenaFile) {
+        List<String> errors = new ArrayList<>();
+        if (arenaFile == null || arenaFile.arenas == null || arenaFile.arenas.isEmpty()) {
+            errors.add("arenas: no arena definitions");
+            return errors;
+        }
+        Set<String> ids = new HashSet<>();
+        for (ArenaDef arena : arenaFile.arenas) {
+            if (arena == null) {
+                errors.add("arenas: null entry");
+                continue;
+            }
+            if (arena.id == null || !arena.id.matches(ARENA_ID_PATTERN)) {
+                errors.add("arenas: invalid id " + arena.id);
+            } else if (!ids.add(arena.id)) {
+                errors.add("arenas: duplicate id " + arena.id);
+            }
+            if (arena.name == null || arena.name.isBlank()) {
+                errors.add("arenas: " + arena.id + " has no name");
+            }
+            checkId(errors, "arenas: " + arena.id + " icon", arena.icon);
+            checkId(errors, "arenas: " + arena.id + " floor", arena.floor);
+            checkId(errors, "arenas: " + arena.id + " wall", arena.wall);
+            checkId(errors, "arenas: " + arena.id + " pillar", arena.pillar);
+            checkId(errors, "arenas: " + arena.id + " accent", arena.accent);
+        }
+        return errors;
+    }
+
+    private static void checkId(List<String> errors, String label, String value) {
+        if (value == null || !value.matches(ID_PATTERN)) {
+            errors.add(label + " has invalid id " + value);
+        }
+    }
 }

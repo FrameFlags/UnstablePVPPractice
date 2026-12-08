@@ -29,6 +29,36 @@ class ContentTest {
     }
 
     @Test
+    void bundledArenasAreValid() {
+        ContentData.ArenaFile arenas = read("/unstablepvppractice/arenas.json", ContentData.ArenaFile.class);
+        List<String> errors = ContentData.validateArenas(arenas);
+        assertTrue(errors.isEmpty(), () -> "arena errors: " + errors);
+        assertTrue(arenas.arenas.size() >= 6, "expected six arenas");
+        for (ContentData.ArenaDef arena : arenas.arenas) {
+            assertNotNull(arena.id);
+            assertNotNull(arena.name);
+            assertTrue(arena.icon.startsWith("minecraft:"), "icon should be namespaced: " + arena.icon);
+            assertNotNull(arena.floor);
+            assertNotNull(arena.wall);
+            assertNotNull(arena.pillar);
+            assertNotNull(arena.accent);
+        }
+    }
+
+    @Test
+    void invalidArenaDefinitionsAreRejected() {
+        ContentData.ArenaFile file = new ContentData.ArenaFile();
+        ContentData.ArenaDef bad = new ContentData.ArenaDef();
+        bad.id = "Bad Id!";
+        bad.name = "";
+        bad.icon = "not an id";
+        file.arenas.add(bad);
+        List<String> errors = ContentData.validateArenas(file);
+        assertFalse(errors.isEmpty());
+        assertTrue(errors.stream().anyMatch(e -> e.contains("invalid id")));
+    }
+
+    @Test
     void primeBotKitsLoadAndHaveCorePracticeKits() {
         Map<String, KitDefinition> kits = KitLoader.loadAll();
         assertFalse(kits.isEmpty(), "no kits loaded");

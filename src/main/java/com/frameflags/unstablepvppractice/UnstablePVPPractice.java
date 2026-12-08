@@ -14,16 +14,17 @@ public final class UnstablePVPPractice implements ModInitializer {
     public void onInitialize() {
         PracticeContent.load();
         PracticeNetworking.register();
+        PracticeSession.install();
         ServerTickEvents.END_SERVER_TICK.register(UnstablePVPPractice::onServerTick);
 
         for (String error : PracticeContent.errors()) {
             LOGGER.error("[Unstable PVP Practice] content error: {}", error);
         }
-        LOGGER.info("[Unstable PVP Practice] loaded: {} levels, {} kits",
-                PracticeContent.levels().size(), PracticeContent.kits().size());
+        LOGGER.info("[Unstable PVP Practice] loaded: {} arenas, {} kits",
+                PracticeContent.arenas().size(), PracticeContent.kits().size());
         // Emitted on every launch (including the CI launcher test). The negative
         // control runs without this jar, so the marker cannot appear there.
-        LOGGER.info("USP_TEST_RESULT: PASS product=true variant=1.21.1-fabric");
+        LOGGER.info("UVPP_TEST_RESULT: PASS product=true variant=1.21.1-fabric");
     }
 
     private static void onServerTick(MinecraftServer server) {

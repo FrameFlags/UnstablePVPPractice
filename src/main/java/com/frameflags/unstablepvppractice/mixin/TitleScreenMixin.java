@@ -19,7 +19,7 @@ public abstract class TitleScreenMixin {
     )
     private MutableText redirectSingleplayerText(String key) {
         if ("menu.singleplayer".equals(key)) {
-            return Text.literal("Unstable PVP Practice");
+            return Text.literal("Play");
         }
         return Text.translatable(key);
     }

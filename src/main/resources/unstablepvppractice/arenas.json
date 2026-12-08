@@ -1,0 +1,64 @@
+{
+  "arenas": [
+    {
+      "id": "forest",
+      "name": "Forest",
+      "description": "Mossy woodland arena with oak walls.",
+      "icon": "minecraft:oak_sapling",
+      "floor": "minecraft:grass_block",
+      "wall": "minecraft:oak_planks",
+      "pillar": "minecraft:oak_log",
+      "accent": "minecraft:moss_block"
+    },
+    {
+      "id": "stone",
+      "name": "Stone",
+      "description": "Classic stone brick arena.",
+      "icon": "minecraft:stone_bricks",
+      "floor": "minecraft:stone_bricks",
+      "wall": "minecraft:cobblestone",
+      "pillar": "minecraft:stone_bricks",
+      "accent": "minecraft:polished_andesite"
+    },
+    {
+      "id": "nether",
+      "name": "Nether",
+      "description": "Netherrack floor, nether brick walls.",
+      "icon": "minecraft:netherrack",
+      "floor": "minecraft:netherrack",
+      "wall": "minecraft:nether_bricks",
+      "pillar": "minecraft:nether_bricks",
+      "accent": "minecraft:magma_block"
+    },
+    {
+      "id": "end",
+      "name": "End",
+      "description": "End stone with purpur pillars.",
+      "icon": "minecraft:end_stone",
+      "floor": "minecraft:end_stone",
+      "wall": "minecraft:purpur_block",
+      "pillar": "minecraft:purpur_pillar",
+      "accent": "minecraft:obsidian"
+    },
+    {
+      "id": "snow",
+      "name": "Snow",
+      "description": "Frozen arena of snow and packed ice.",
+      "icon": "minecraft:snow_block",
+      "floor": "minecraft:snow_block",
+      "wall": "minecraft:packed_ice",
+      "pillar": "minecraft:blue_ice",
+      "accent": "minecraft:ice"
+    },
+    {
+      "id": "desert",
+      "name": "Desert",
+      "description": "Sandstone arena under a dry sun.",
+      "icon": "minecraft:sand",
+      "floor": "minecraft:sandstone",
+      "wall": "minecraft:cut_sandstone",
+      "pillar": "minecraft:sandstone",
+      "accent": "minecraft:terracotta"
+    }
+  ]
+}

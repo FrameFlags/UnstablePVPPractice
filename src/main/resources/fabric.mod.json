@@ -3,7 +3,7 @@
   "id": "unstablepvppractice",
   "version": "${version}",
   "name": "Unstable PVP Practice",
-  "description": "Singleplayer level-select PvP practice: fight LAW soldiers, choose a kit, clear the arena.",
+  "description": "Singleplayer arena practice: pick a level, choose your bots and kit, then fight PrimeBot AI opponents. Pause, resume and stop any time.",
   "authors": [
     "FrameFlags"
   ],
@@ -12,7 +12,8 @@
   "environment": "*",
   "entrypoints": {
     "main": [
-      "com.frameflags.unstablepvppractice.UnstablePVPPractice"
+      "com.frameflags.unstablepvppractice.UnstablePVPPractice",
+      "com.frameflags.unstablepvppractice.primebot.PrimeBot"
     ],
     "client": [
       "com.frameflags.unstablepvppractice.UnstablePVPPracticeClient"

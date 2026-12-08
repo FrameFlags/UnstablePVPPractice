@@ -71,8 +71,14 @@ public final class UnstablePVPPracticeClient implements net.fabricmc.api.ClientM
 
         ClientPlayNetworking.registerGlobalReceiver(PracticeNetworking.StatusPayload.ID,
                 (payload, context) -> context.client().execute(() -> {
+                    PracticeNetworking.StatusPayload previous = status;
                     status = payload;
-                    if (context.client().currentScreen instanceof PracticeMenuScreen) {
+                    // Text refreshes every frame from the static field; only a
+                    // state transition needs the buttons rebuilt.
+                    boolean changed = previous == null
+                            || previous.active() != payload.active()
+                            || previous.paused() != payload.paused();
+                    if (changed && context.client().currentScreen instanceof PracticeMenuScreen) {
                         context.client().setScreen(new PracticeMenuScreen());
                     }
                 }));

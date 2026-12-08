@@ -136,16 +136,21 @@ public final class ContentData {
         return errors;
     }
 
-    /** One selectable arena: metadata plus the block palette used to build it. */
+    /** One selectable arena: metadata plus the bundled real map it loads. */
     public static final class ArenaDef {
         public String id;
         public String name;
         public String description;
         public String icon;
-        public String floor;
-        public String wall;
-        public String pillar;
-        public String accent;
+        /** Classpath resource of the world zip, e.g. /assets/.../worlds/forest.zip. */
+        public String world;
+        /** Folder name the world is extracted to under saves/. */
+        public String save_name;
+        /** Optional spawn hint; runtime searches for a safe spot around it. */
+        public Integer spawn_x;
+        public Integer spawn_y;
+        public Integer spawn_z;
+        public String credit;
     }
 
     public static final class ArenaFile {
@@ -175,10 +180,20 @@ public final class ContentData {
                 errors.add("arenas: " + arena.id + " has no name");
             }
             checkId(errors, "arenas: " + arena.id + " icon", arena.icon);
-            checkId(errors, "arenas: " + arena.id + " floor", arena.floor);
-            checkId(errors, "arenas: " + arena.id + " wall", arena.wall);
-            checkId(errors, "arenas: " + arena.id + " pillar", arena.pillar);
-            checkId(errors, "arenas: " + arena.id + " accent", arena.accent);
+            if (arena.world == null || !arena.world.startsWith("/assets/")
+                    || !arena.world.endsWith(".zip") || arena.world.contains("..")) {
+                errors.add("arenas: " + arena.id + " has invalid world resource " + arena.world);
+            }
+            if (arena.save_name == null || arena.save_name.isBlank()
+                    || arena.save_name.contains("..") || arena.save_name.contains("/")
+                    || arena.save_name.contains("\\")) {
+                errors.add("arenas: " + arena.id + " has invalid save_name " + arena.save_name);
+            }
+            boolean anySpawn = arena.spawn_x != null || arena.spawn_y != null || arena.spawn_z != null;
+            boolean allSpawn = arena.spawn_x != null && arena.spawn_y != null && arena.spawn_z != null;
+            if (anySpawn && !allSpawn) {
+                errors.add("arenas: " + arena.id + " must set all of spawn_x/spawn_y/spawn_z or none");
+            }
         }
         return errors;
     }

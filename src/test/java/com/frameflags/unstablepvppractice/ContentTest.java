@@ -38,10 +38,10 @@ class ContentTest {
             assertNotNull(arena.id);
             assertNotNull(arena.name);
             assertTrue(arena.icon.startsWith("minecraft:"), "icon should be namespaced: " + arena.icon);
-            assertNotNull(arena.floor);
-            assertNotNull(arena.wall);
-            assertNotNull(arena.pillar);
-            assertNotNull(arena.accent);
+            assertNotNull(arena.world, "world resource missing for " + arena.id);
+            assertNotNull(arena.save_name, "save name missing for " + arena.id);
+            assertNotNull(ContentTest.class.getResource(arena.world),
+                    "bundled world zip missing: " + arena.world);
         }
     }
 

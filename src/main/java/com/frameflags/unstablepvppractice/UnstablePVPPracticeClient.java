@@ -24,6 +24,9 @@ public final class UnstablePVPPracticeClient implements net.fabricmc.api.ClientM
     /** Last arena the player picked, so the level list re-opens on it. */
     public static String selectedArena = null;
 
+    /** Arena world to open after the current world has been left. */
+    public static String pendingWorldLoad = null;
+
     /** Latest server-owned match state; the P menu renders from this. */
     public static PracticeNetworking.StatusPayload status = null;
 
@@ -43,6 +46,16 @@ public final class UnstablePVPPracticeClient implements net.fabricmc.api.ClientM
                     } else {
                         client.setScreen(new PlayLevelsScreen());
                     }
+                }
+            }
+
+            // Finish a map switch once the old world has fully unloaded.
+            if (pendingWorldLoad != null && client.world == null) {
+                String id = pendingWorldLoad;
+                pendingWorldLoad = null;
+                ContentData.ArenaDef arena = PracticeContent.arena(id);
+                if (arena != null && WorldTemplateManager.ensureArenaWorld(arena)) {
+                    WorldTemplateManager.loadArenaWorld(arena);
                 }
             }
         });

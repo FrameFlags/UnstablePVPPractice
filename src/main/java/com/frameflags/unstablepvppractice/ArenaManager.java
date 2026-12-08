@@ -1,104 +1,84 @@
 package com.frameflags.unstablepvppractice;
 
-import net.minecraft.block.Block;
-import net.minecraft.block.Blocks;
-import net.minecraft.registry.Registries;
+import net.minecraft.block.BlockState;
 import net.minecraft.server.world.ServerWorld;
-import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
- * Builds a themed, breakable arena in a fixed region of the current world.
- * Terrain outside the region is untouched. Generation is idempotent: clearing
- * and rebuilding the same region always produces the same arena.
+ * Placement helpers for arena maps. The arenas themselves are real bundled
+ * worlds; this only finds standable ground and spreads out the opponents.
  */
 public final class ArenaManager {
-    public static final int CENTER_X = 10000;
-    public static final int CENTER_Z = 10000;
-    public static final int FLOOR_Y = 64;
-    public static final int RADIUS = 16;
-    public static final int WALL_HEIGHT = 5;
+    private static final int SEARCH_RADIUS = 24;
+    private static final double BOT_RING_RADIUS = 5.0;
 
     private ArenaManager() {
     }
 
-    public static void prepare(ServerWorld world, ContentData.ArenaDef arena) {
-        Block floor = block(arena == null ? null : arena.floor, Blocks.STONE_BRICKS);
-        Block wall = block(arena == null ? null : arena.wall, Blocks.COBBLESTONE);
-        Block pillar = block(arena == null ? null : arena.pillar, Blocks.STONE_BRICKS);
-        Block accent = block(arena == null ? null : arena.accent, Blocks.POLISHED_ANDESITE);
-
+    /**
+     * Finds the first spot near (x, hintY, z) with two air blocks above solid
+     * ground. Searches downward first so a spawn hint above a roof lands on
+     * the floor, then upward as a fallback.
+     */
+    public static Vec3d findSafeSpot(ServerWorld world, double x, double hintY, double z) {
+        int xi = MathHelper.floor(x);
+        int zi = MathHelper.floor(z);
+        int base = MathHelper.floor(hintY);
         BlockPos.Mutable pos = new BlockPos.Mutable();
 
-        // Clear the interior plus headroom so repeated matches always start clean.
-        for (int y = FLOOR_Y; y < FLOOR_Y + 14; y++) {
-            for (int dx = -RADIUS; dx <= RADIUS; dx++) {
-                for (int dz = -RADIUS; dz <= RADIUS; dz++) {
-                    world.setBlockState(pos.set(CENTER_X + dx, y, CENTER_Z + dz),
-                            Blocks.AIR.getDefaultState());
-                }
+        for (int y = base + SEARCH_RADIUS; y >= base - SEARCH_RADIUS; y--) {
+            if (isSafe(world, pos, xi, y, zi)) {
+                return new Vec3d(xi + 0.5, y, zi + 0.5);
             }
         }
 
-        // Solid base and themed floor (sealed so nothing can fall through).
-        for (int dx = -RADIUS; dx <= RADIUS; dx++) {
-            for (int dz = -RADIUS; dz <= RADIUS; dz++) {
-                world.setBlockState(pos.set(CENTER_X + dx, FLOOR_Y - 1, CENTER_Z + dz),
-                        floor.getDefaultState());
-                world.setBlockState(pos.set(CENTER_X + dx, FLOOR_Y - 2, CENTER_Z + dz),
-                        Blocks.STONE.getDefaultState());
-                world.setBlockState(pos.set(CENTER_X + dx, FLOOR_Y - 3, CENTER_Z + dz),
-                        Blocks.BEDROCK.getDefaultState());
-            }
-        }
-
-        // Walls with an accent cap.
-        for (int dx = -RADIUS; dx <= RADIUS; dx++) {
-            for (int dz = -RADIUS; dz <= RADIUS; dz++) {
-                if (Math.abs(dx) != RADIUS && Math.abs(dz) != RADIUS) {
-                    continue;
-                }
-                for (int y = FLOOR_Y; y < FLOOR_Y + WALL_HEIGHT; y++) {
-                    world.setBlockState(pos.set(CENTER_X + dx, y, CENTER_Z + dz),
-                            wall.getDefaultState());
-                }
-                world.setBlockState(pos.set(CENTER_X + dx, FLOOR_Y + WALL_HEIGHT, CENTER_Z + dz),
-                        accent.getDefaultState());
-            }
-        }
-
-        // Corner pillars rising above the walls.
-        for (int dx : new int[]{-RADIUS, RADIUS}) {
-            for (int dz : new int[]{-RADIUS, RADIUS}) {
-                for (int y = FLOOR_Y + WALL_HEIGHT; y < FLOOR_Y + WALL_HEIGHT + 4; y++) {
-                    world.setBlockState(pos.set(CENTER_X + dx, y, CENTER_Z + dz),
-                            pillar.getDefaultState());
+        // Nothing standable in the exact column: widen out in rings.
+        for (int radius = 1; radius <= 8; radius++) {
+            for (int dx = -radius; dx <= radius; dx++) {
+                for (int dz = -radius; dz <= radius; dz++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != radius) {
+                        continue;
+                    }
+                    for (int y = base + SEARCH_RADIUS; y >= base - SEARCH_RADIUS; y--) {
+                        if (isSafe(world, pos, xi + dx, y, zi + dz)) {
+                            return new Vec3d(xi + dx + 0.5, y, zi + dz + 0.5);
+                        }
+                    }
                 }
             }
         }
+        return new Vec3d(xi + 0.5, base, zi + 0.5);
     }
 
-    /** Where the player stands when a match starts. */
-    public static double[] playerSpawn() {
-        return new double[]{CENTER_X + 0.5, FLOOR_Y, CENTER_Z - 8 + 0.5};
+    private static boolean isSafe(ServerWorld world, BlockPos.Mutable pos, int x, int y, int z) {
+        pos.set(x, y, z);
+        if (!world.getBlockState(pos).isAir()) {
+            return false;
+        }
+        pos.set(x, y + 1, z);
+        if (!world.getBlockState(pos).isAir()) {
+            return false;
+        }
+        pos.set(x, y - 1, z);
+        BlockState below = world.getBlockState(pos);
+        return below.isSolidBlock(world, pos);
     }
 
-    /** Spreads bot spawn points across the far half of the arena. */
-    public static double[] botSpawn(int index, int count) {
-        double spread = (index - (count - 1) / 2.0) * 2.0;
-        double x = CENTER_X + 0.5 + Math.max(-12.0, Math.min(12.0, spread));
-        double z = CENTER_Z + 8.5 + (index % 3) * 1.5;
-        return new double[]{x, FLOOR_Y, z};
-    }
-
-    private static Block block(String id, Block fallback) {
-        if (id == null) {
-            return fallback;
+    /** Ring of safe spawn points around the player. */
+    public static List<Vec3d> botSpawns(ServerWorld world, Vec3d base, int count) {
+        List<Vec3d> out = new ArrayList<>(count);
+        for (int i = 0; i < count; i++) {
+            double angle = (Math.PI * 2 * i) / Math.max(1, count);
+            double radius = BOT_RING_RADIUS + (i % 3);
+            double x = base.x + Math.cos(angle) * radius;
+            double z = base.z + Math.sin(angle) * radius;
+            out.add(findSafeSpot(world, x, base.y, z));
         }
-        Identifier identifier = Identifier.tryParse(id);
-        if (identifier == null || !Registries.BLOCK.containsId(identifier)) {
-            return fallback;
-        }
-        return Registries.BLOCK.get(identifier);
+        return out;
     }
 }

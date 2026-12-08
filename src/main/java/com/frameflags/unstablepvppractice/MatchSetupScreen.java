@@ -111,17 +111,33 @@ public final class MatchSetupScreen extends Screen {
         UnstablePVPPracticeClient.pendingKitId = kitId;
         UnstablePVPPracticeClient.pendingBots = bots;
 
-        if (this.client.world != null && this.client.player != null) {
-            ClientPlayNetworking.send(new PracticeNetworking.StartMatchPayload(arenaId, kitId, bots));
-            UnstablePVPPracticeClient.pendingStart = false;
-            this.client.setScreen(null);
+        ContentData.ArenaDef arena = PracticeContent.arena(arenaId);
+        if (arena == null) {
             return;
         }
 
-        // No world loaded: open the bundled practice world, then auto-start.
-        if (WorldTemplateManager.ensureFightWorld(FightType.NETH_POT)) {
+        if (this.client.world != null && this.client.player != null) {
+            if (!this.client.isInSingleplayer()) {
+                this.client.inGameHud.getChatHud().addMessage(
+                        Text.literal("[Unstable PVP Practice] Matches run in singleplayer worlds."));
+            } else if (WorldTemplateManager.isCurrentWorld(this.client, arena)) {
+                ClientPlayNetworking.send(new PracticeNetworking.StartMatchPayload(arenaId, kitId, bots));
+                UnstablePVPPracticeClient.pendingStart = false;
+                this.client.setScreen(null);
+            } else {
+                // Different map: leave this world and auto-start once the
+                // selected arena's world has loaded.
+                UnstablePVPPracticeClient.pendingStart = true;
+                UnstablePVPPracticeClient.pendingWorldLoad = arenaId;
+                this.client.disconnect();
+            }
+            return;
+        }
+
+        // No world loaded: open the arena's bundled map, then auto-start.
+        if (WorldTemplateManager.ensureArenaWorld(arena)) {
             UnstablePVPPracticeClient.pendingStart = true;
-            WorldTemplateManager.loadFightWorld(FightType.NETH_POT);
+            WorldTemplateManager.loadArenaWorld(arena);
         } else {
             UnstablePVPPracticeClient.allowWorldSelect = true;
             this.client.setScreen(new SelectWorldScreen(this));

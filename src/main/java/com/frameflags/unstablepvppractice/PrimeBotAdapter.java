@@ -71,24 +71,6 @@ public final class PrimeBotAdapter {
         return new SpawnResult(true, List.of(id), "");
     }
 
-    /** All-or-nothing spawn of a full match roster. */
-    public static SpawnResult spawnBots(MinecraftServer server, ServerWorld world,
-                                        ServerPlayerEntity player, int count,
-                                        String practiceKitId) {
-        List<UUID> spawned = new ArrayList<>();
-        for (int i = 0; i < count; i++) {
-            double[] pos = ArenaManager.botSpawn(i, count);
-            SpawnResult one = spawnBot(server, world, player, "PVPBot" + (i + 1),
-                    new Vec3d(pos[0], pos[1], pos[2]), practiceKitId);
-            if (!one.ok()) {
-                remove(server, spawned);
-                return one;
-            }
-            spawned.addAll(one.botIds());
-        }
-        return new SpawnResult(true, spawned, "");
-    }
-
     /** True once a bot has died or been removed, never for a live one. */
     public static boolean isDefeated(MinecraftServer server, UUID id) {
         PrimeBotManager manager = PrimeBot.getManager(server);

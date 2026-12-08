@@ -29,6 +29,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -152,31 +153,33 @@ public final class PracticeSession {
         ServerWorld world = player.getServerWorld();
         NbtCompound saved = capturePlayer(player);
 
-        ArenaManager.prepare(world, arena);
-        double[] spawn = ArenaManager.playerSpawn();
-        player.teleport(world, spawn[0], spawn[1], spawn[2], 0.0f, 0.0f);
+        Vec3d spawn = arenaSpawn(world, arena);
+        player.teleport(world, spawn.x, spawn.y, spawn.z, 0.0f, 0.0f);
         KitApplier.apply(player, kit);
 
         PracticeSession session = new PracticeSession(player.getUuid(), arenaId, kitId, count, saved);
         session.server = server;
 
-        PrimeBotAdapter.SpawnResult result =
-                PrimeBotAdapter.spawnBots(server, world, player, count, kitId);
-        if (result.ok()) {
-            for (int i = 0; i < result.botIds().size(); i++) {
-                UUID id = result.botIds().get(i);
+        List<Vec3d> botSpawns = ArenaManager.botSpawns(world, spawn, count);
+        if (PrimeBotAdapter.available(server)) {
+            for (int i = 0; i < count; i++) {
+                String name = "PVPBot" + (i + 1);
+                PrimeBotAdapter.SpawnResult one = PrimeBotAdapter.spawnBot(
+                        server, world, player, name, botSpawns.get(i), kitId);
+                if (!one.ok()) {
+                    session.removeMatchBots(server);
+                    restoreNow(player, saved);
+                    message(player, "Could not start match: " + one.detail());
+                    return;
+                }
+                UUID id = one.botIds().get(0);
                 session.aliveBots.add(id);
-                session.botNames.put(id, "PVPBot" + (i + 1));
-                double[] pos = ArenaManager.botSpawn(i, count);
-                session.botPositions.put(id, new Vec3d(pos[0], pos[1], pos[2]));
+                session.botNames.put(id, name);
+                session.botPositions.put(id, botSpawns.get(i));
             }
-        } else if (!PrimeBotAdapter.available(server)) {
-            session.spawnFallbackMobs(world, count);
-            message(player, "PrimeBot is unavailable; spawned practice soldiers instead.");
         } else {
-            restoreNow(player, saved);
-            message(player, "Could not start match: " + result.detail());
-            return;
+            session.spawnFallbackMobs(world, botSpawns);
+            message(player, "PrimeBot is unavailable; spawned practice soldiers instead.");
         }
 
         session.saveRespawnSetting(server);
@@ -189,18 +192,18 @@ public final class PracticeSession {
                 arenaId, kitId, count, !session.usingFallbackMobs);
     }
 
-    private void spawnFallbackMobs(ServerWorld world, int count) {
+    private void spawnFallbackMobs(ServerWorld world, List<Vec3d> positions) {
         usingFallbackMobs = true;
-        for (int i = 0; i < count; i++) {
-            double[] pos = ArenaManager.botSpawn(i, count);
+        for (int i = 0; i < positions.size(); i++) {
+            Vec3d pos = positions.get(i);
             LivingEntity soldier = SoldierFactory.spawnSoldier(
-                    world, "normal", pos[0], pos[1], pos[2], FightType.NETH_POT);
+                    world, "normal", pos.x, pos.y, pos.z, FightType.NETH_POT);
             if (soldier == null) {
                 continue;
             }
             aliveBots.add(soldier.getUuid());
             botNames.put(soldier.getUuid(), "Soldier" + (i + 1));
-            botPositions.put(soldier.getUuid(), new Vec3d(pos[0], pos[1], pos[2]));
+            botPositions.put(soldier.getUuid(), pos);
         }
     }
 
@@ -497,9 +500,8 @@ public final class PracticeSession {
         }
 
         ServerWorld world = player.getServerWorld();
-        ArenaManager.prepare(world, arena);
-        double[] spawn = ArenaManager.playerSpawn();
-        player.teleport(world, spawn[0], spawn[1], spawn[2], 0.0f, 0.0f);
+        Vec3d spawn = arenaSpawn(world, arena);
+        player.teleport(world, spawn.x, spawn.y, spawn.z, 0.0f, 0.0f);
 
         NbtList savedBots = savedPlayer.getList("aliveBots", NbtElement.COMPOUND_TYPE);
         int restored = 0;
@@ -599,6 +601,13 @@ public final class PracticeSession {
     }
 
     // ── Player state ──────────────────────────────────────────────────
+
+    private static Vec3d arenaSpawn(ServerWorld world, ContentData.ArenaDef arena) {
+        int x = arena.spawn_x != null ? arena.spawn_x : world.getSpawnPos().getX();
+        int y = arena.spawn_y != null ? arena.spawn_y : world.getSpawnPos().getY();
+        int z = arena.spawn_z != null ? arena.spawn_z : world.getSpawnPos().getZ();
+        return ArenaManager.findSafeSpot(world, x, y, z);
+    }
 
     private static NbtCompound capturePlayer(ServerPlayerEntity player) {
         NbtCompound nbt = new NbtCompound();

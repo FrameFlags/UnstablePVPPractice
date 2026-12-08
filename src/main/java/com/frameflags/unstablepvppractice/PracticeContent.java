@@ -30,9 +30,6 @@ public final class PracticeContent {
         ARENAS.clear();
         ERRORS.clear();
 
-        MapProfile.load();
-        ERRORS.addAll(MapProfile.errors());
-
         Map<String, KitDefinition> loadedKits = KitLoader.loadAll();
         for (Map.Entry<String, KitDefinition> e : loadedKits.entrySet()) {
             KITS.put(e.getKey(), e.getValue());

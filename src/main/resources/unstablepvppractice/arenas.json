@@ -3,62 +3,74 @@
     {
       "id": "forest",
       "name": "Forest",
-      "description": "Mossy woodland arena with oak walls.",
+      "description": "Militia - a wooded capture-the-hostage PvP map.",
       "icon": "minecraft:oak_sapling",
-      "floor": "minecraft:grass_block",
-      "wall": "minecraft:oak_planks",
-      "pillar": "minecraft:oak_log",
-      "accent": "minecraft:moss_block"
+      "world": "/assets/unstablepvppractice/worlds/forest.zip",
+      "save_name": "UnstablePVP_Forest",
+      "spawn_x": 223,
+      "spawn_y": 8,
+      "spawn_z": 71,
+      "credit": "Map 'Militia' from CasualModernPGM/ModernMaps"
     },
     {
       "id": "stone",
       "name": "Stone",
-      "description": "Classic stone brick arena.",
+      "description": "The High Road: Quake - a stone fortress arena.",
       "icon": "minecraft:stone_bricks",
-      "floor": "minecraft:stone_bricks",
-      "wall": "minecraft:cobblestone",
-      "pillar": "minecraft:stone_bricks",
-      "accent": "minecraft:polished_andesite"
+      "world": "/assets/unstablepvppractice/worlds/stone.zip",
+      "save_name": "UnstablePVP_Stone",
+      "spawn_x": -1,
+      "spawn_y": 62,
+      "spawn_z": -38,
+      "credit": "Map 'The High Road: Quake' from CasualModernPGM/ModernMaps"
     },
     {
       "id": "nether",
       "name": "Nether",
-      "description": "Netherrack floor, nether brick walls.",
+      "description": "Pandemic - a netherrack-scarred PvP arena.",
       "icon": "minecraft:netherrack",
-      "floor": "minecraft:netherrack",
-      "wall": "minecraft:nether_bricks",
-      "pillar": "minecraft:nether_bricks",
-      "accent": "minecraft:magma_block"
+      "world": "/assets/unstablepvppractice/worlds/nether.zip",
+      "save_name": "UnstablePVP_Nether",
+      "spawn_x": -21,
+      "spawn_y": 6,
+      "spawn_z": -15,
+      "credit": "Map 'Pandemic' from qlados/PGM-maps"
     },
     {
       "id": "end",
       "name": "End",
-      "description": "End stone with purpur pillars.",
+      "description": "Finis - a dark end stone King-of-the-Hill arena.",
       "icon": "minecraft:end_stone",
-      "floor": "minecraft:end_stone",
-      "wall": "minecraft:purpur_block",
-      "pillar": "minecraft:purpur_pillar",
-      "accent": "minecraft:obsidian"
+      "world": "/assets/unstablepvppractice/worlds/end.zip",
+      "save_name": "UnstablePVP_End",
+      "spawn_x": -163,
+      "spawn_y": 13,
+      "spawn_z": 87,
+      "credit": "Map 'Finis' from qlados/PGM-maps"
     },
     {
       "id": "snow",
       "name": "Snow",
-      "description": "Frozen arena of snow and packed ice.",
+      "description": "Cordillera - a frozen destroy-the-monument arena.",
       "icon": "minecraft:snow_block",
-      "floor": "minecraft:snow_block",
-      "wall": "minecraft:packed_ice",
-      "pillar": "minecraft:blue_ice",
-      "accent": "minecraft:ice"
+      "world": "/assets/unstablepvppractice/worlds/snow.zip",
+      "save_name": "UnstablePVP_Snow",
+      "spawn_x": 2,
+      "spawn_y": 96,
+      "spawn_z": -86,
+      "credit": "Map 'Cordillera' from zzufx/zzuf-maps"
     },
     {
       "id": "desert",
       "name": "Desert",
-      "description": "Sandstone arena under a dry sun.",
+      "description": "Oasis - a sandstone capture-the-flag arena.",
       "icon": "minecraft:sand",
-      "floor": "minecraft:sandstone",
-      "wall": "minecraft:cut_sandstone",
-      "pillar": "minecraft:sandstone",
-      "accent": "minecraft:terracotta"
+      "world": "/assets/unstablepvppractice/worlds/desert.zip",
+      "save_name": "UnstablePVP_Desert",
+      "spawn_x": 73,
+      "spawn_y": 20,
+      "spawn_z": -122,
+      "credit": "Map 'Oasis' from qlados/PGM-maps"
     }
   ]
 }

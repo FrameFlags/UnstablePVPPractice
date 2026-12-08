@@ -73,17 +73,12 @@ public final class SoldierFactory {
     }
 
     private static void applyBotLoadout(MobEntity soldier, String kind, FightType fightType) {
-        MapProfile profile = MapProfile.forType(fightType);
         String kitId = switch (kind) {
-            case "elite" -> profile.botKitId();
+            case "elite" -> "smp";
             case "null" -> "mace";
-            default -> profile.defaultKitId() != null ? profile.defaultKitId() : profile.botKitId();
+            default -> "nethpot";
         };
         KitDefinition kit = PracticeContent.kit(kitId);
-        if (kit == null) {
-            // fallback by practice
-            kit = PracticeContent.kit(profile.botKitId());
-        }
         if (kit != null) {
             KitApplier.applyToMob(soldier, kit);
             return;

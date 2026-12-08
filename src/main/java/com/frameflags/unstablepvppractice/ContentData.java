@@ -206,7 +206,7 @@ public final class ContentData {
                     && (arena.border_radius < 32.0 || arena.border_radius > 29999984.0)) {
                 errors.add("arenas: " + arena.id + " border_radius out of range: " + arena.border_radius);
             }
-            if (arena.biome == null || !ID_PATTERN.matcher(arena.biome).matches()) {
+            if (arena.biome == null || !arena.biome.matches(ID_PATTERN)) {
                 errors.add("arenas: " + arena.id + " has invalid biome " + arena.biome);
             }
             if (arena.layers == null || arena.layers.isEmpty()) {
@@ -215,7 +215,7 @@ public final class ContentData {
                 int total = 0;
                 for (ArenaLayer layer : arena.layers) {
                     if (layer == null || layer.block == null
-                            || !ID_PATTERN.matcher(layer.block).matches()) {
+                            || !layer.block.matches(ID_PATTERN)) {
                         errors.add("arenas: " + arena.id + " has an invalid layer block");
                         continue;
                     }

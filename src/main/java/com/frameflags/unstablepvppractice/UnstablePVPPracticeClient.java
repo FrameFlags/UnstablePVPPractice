@@ -72,11 +72,6 @@ public final class UnstablePVPPracticeClient implements net.fabricmc.api.ClientM
             }
         });
 
-        ClientPlayNetworking.registerGlobalReceiver(PracticeNetworking.WinPayload.ID,
-                (payload, context) -> context.client().execute(() ->
-                        context.client().setScreen(new WinScreen(
-                                payload.arenaId(), payload.kitId(), payload.ticks(), payload.bots()))));
-
         ClientPlayNetworking.registerGlobalReceiver(PracticeNetworking.DefeatPayload.ID,
                 (payload, context) -> context.client().execute(() ->
                         context.client().setScreen(new DefeatScreen(

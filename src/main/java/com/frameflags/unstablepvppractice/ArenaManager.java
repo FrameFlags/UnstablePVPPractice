@@ -1,84 +1,157 @@
 package com.frameflags.unstablepvppractice;
 
 import net.minecraft.block.BlockState;
+import net.minecraft.block.Blocks;
+import net.minecraft.registry.tag.BlockTags;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.Heightmap;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Placement helpers for arena maps. The arenas themselves are real bundled
- * worlds; this only finds standable ground and spreads out the opponents.
+ * Placement helpers for arena maps. The arenas are real bundled worlds; this
+ * finds standable surface ground and spreads the opponents out around the
+ * player without ever leaving them in a wall, a fluid or the void.
  */
 public final class ArenaManager {
-    private static final int SEARCH_RADIUS = 24;
-    private static final double BOT_RING_RADIUS = 5.0;
+    private static final int COLUMN_SCAN_DEPTH = 96;
+    private static final int RING_SEARCH = 8;
+    private static final double BOT_MAX_DISTANCE = 50.0;
+    private static final double BOT_MIN_SEPARATION = 3.0;
+    private static final double GOLDEN_ANGLE = Math.PI * (3.0 - Math.sqrt(5.0));
+    private static final int MAX_PLACEMENT_ATTEMPTS = 32;
 
     private ArenaManager() {
     }
 
     /**
-     * Finds the first spot near (x, hintY, z) with two air blocks above solid
-     * ground. Searches downward first so a spawn hint above a roof lands on
-     * the floor, then upward as a fallback.
+     * Topmost standable surface spot at (x, z), widening to nearby columns
+     * when the exact column is over void. Returns null when nothing is safe.
      */
-    public static Vec3d findSafeSpot(ServerWorld world, double x, double hintY, double z) {
+    public static Vec3d findSurfaceSpot(ServerWorld world, double x, double z) {
         int xi = MathHelper.floor(x);
         int zi = MathHelper.floor(z);
-        int base = MathHelper.floor(hintY);
-        BlockPos.Mutable pos = new BlockPos.Mutable();
 
-        for (int y = base + SEARCH_RADIUS; y >= base - SEARCH_RADIUS; y--) {
-            if (isSafe(world, pos, xi, y, zi)) {
-                return new Vec3d(xi + 0.5, y, zi + 0.5);
-            }
+        Vec3d direct = surfaceAtColumn(world, xi, zi);
+        if (direct != null) {
+            return direct;
         }
-
-        // Nothing standable in the exact column: widen out in rings.
-        for (int radius = 1; radius <= 8; radius++) {
+        for (int radius = 1; radius <= RING_SEARCH; radius++) {
             for (int dx = -radius; dx <= radius; dx++) {
                 for (int dz = -radius; dz <= radius; dz++) {
                     if (Math.max(Math.abs(dx), Math.abs(dz)) != radius) {
                         continue;
                     }
-                    for (int y = base + SEARCH_RADIUS; y >= base - SEARCH_RADIUS; y--) {
-                        if (isSafe(world, pos, xi + dx, y, zi + dz)) {
-                            return new Vec3d(xi + dx + 0.5, y, zi + dz + 0.5);
-                        }
+                    Vec3d spot = surfaceAtColumn(world, xi + dx, zi + dz);
+                    if (spot != null) {
+                        return spot;
                     }
                 }
             }
         }
-        return new Vec3d(xi + 0.5, base, zi + 0.5);
+        return null;
     }
 
+    private static Vec3d surfaceAtColumn(ServerWorld world, int x, int z) {
+        int top = Math.min(
+                world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, x, z),
+                world.getTopY());
+        int bottom = Math.max(world.getBottomY() + 2, top - COLUMN_SCAN_DEPTH);
+        BlockPos.Mutable pos = new BlockPos.Mutable();
+        for (int y = top; y >= bottom; y--) {
+            if (isSafe(world, pos, x, y, z)) {
+                return new Vec3d(x + 0.5, y, z + 0.5);
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Full player-sized check: collision-free feet and head, solid non-leaf
+     * ground, no fluid underfoot and no damaging blocks.
+     */
     private static boolean isSafe(ServerWorld world, BlockPos.Mutable pos, int x, int y, int z) {
+        if (y <= world.getBottomY() + 1) {
+            return false;
+        }
         pos.set(x, y, z);
-        if (!world.getBlockState(pos).isAir()) {
+        BlockState feet = world.getBlockState(pos);
+        if (!feet.getCollisionShape(world, pos).isEmpty() || isHazard(feet)
+                || !feet.getFluidState().isEmpty()) {
             return false;
         }
         pos.set(x, y + 1, z);
-        if (!world.getBlockState(pos).isAir()) {
+        BlockState head = world.getBlockState(pos);
+        if (!head.getCollisionShape(world, pos).isEmpty() || isHazard(head)
+                || !head.getFluidState().isEmpty()) {
             return false;
         }
         pos.set(x, y - 1, z);
         BlockState below = world.getBlockState(pos);
-        return below.isSolidBlock(world, pos);
+        return below.isSolidBlock(world, pos)
+                && !below.isIn(BlockTags.LEAVES)
+                && below.getFluidState().isEmpty()
+                && !isHazard(below);
     }
 
-    /** Ring of safe spawn points around the player. */
-    public static List<Vec3d> botSpawns(ServerWorld world, Vec3d base, int count) {
-        List<Vec3d> out = new ArrayList<>(count);
+    private static boolean isHazard(BlockState state) {
+        return state.isOf(Blocks.WATER) || state.isOf(Blocks.LAVA)
+                || state.isOf(Blocks.FIRE) || state.isOf(Blocks.SOUL_FIRE)
+                || state.isOf(Blocks.CACTUS) || state.isOf(Blocks.POWDER_SNOW)
+                || state.isOf(Blocks.SWEET_BERRY_BUSH) || state.isOf(Blocks.MAGMA_BLOCK)
+                || state.isOf(Blocks.CAMPFIRE) || state.isOf(Blocks.SOUL_CAMPFIRE)
+                || state.isOf(Blocks.WITHER_ROSE) || state.isOf(Blocks.POINTED_DRIPSTONE)
+                || state.isOf(Blocks.COBWEB);
+    }
+
+    /**
+     * Plans one safe surface position per bot, all within
+     * {@link #BOT_MAX_DISTANCE} horizontal blocks of the player and separated
+     * from each other. Returns null when the arena cannot fit them - the
+     * caller must abort rather than place bots unsafely.
+     */
+    public static List<Vec3d> planBotSpawns(ServerWorld world, Vec3d playerPos, int count) {
+        List<Vec3d> spawns = new ArrayList<>(count);
         for (int i = 0; i < count; i++) {
-            double angle = (Math.PI * 2 * i) / Math.max(1, count);
-            double radius = BOT_RING_RADIUS + (i % 3);
-            double x = base.x + Math.cos(angle) * radius;
-            double z = base.z + Math.sin(angle) * radius;
-            out.add(findSafeSpot(world, x, base.y, z));
+            Vec3d found = null;
+            for (int attempt = 0; attempt < MAX_PLACEMENT_ATTEMPTS && found == null; attempt++) {
+                double fraction = count == 1 ? 0.5 : (i + 0.5) / count;
+                double radius = Math.min(BOT_MAX_DISTANCE - 1.0,
+                        10.0 + fraction * 35.0 + (attempt % 4) * 2.0);
+                double angle = (i + attempt * 0.618) * GOLDEN_ANGLE;
+                double x = playerPos.x + Math.cos(angle) * radius;
+                double z = playerPos.z + Math.sin(angle) * radius;
+
+                Vec3d spot = findSurfaceSpot(world, x, z);
+                if (spot == null) {
+                    continue;
+                }
+                double dx = spot.x - playerPos.x;
+                double dz = spot.z - playerPos.z;
+                if (Math.sqrt(dx * dx + dz * dz) > BOT_MAX_DISTANCE) {
+                    continue;
+                }
+                boolean tooClose = false;
+                for (Vec3d other : spawns) {
+                    if (other.squaredDistanceTo(spot)
+                            < BOT_MIN_SEPARATION * BOT_MIN_SEPARATION) {
+                        tooClose = true;
+                        break;
+                    }
+                }
+                if (!tooClose) {
+                    found = spot;
+                }
+            }
+            if (found == null) {
+                return null;
+            }
+            spawns.add(found);
         }
-        return out;
+        return spawns;
     }
 }

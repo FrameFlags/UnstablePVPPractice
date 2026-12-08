@@ -14,6 +14,9 @@ import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtElement;
 import net.minecraft.nbt.NbtList;
+import net.minecraft.network.packet.s2c.play.SubtitleS2CPacket;
+import net.minecraft.network.packet.s2c.play.TitleFadeS2CPacket;
+import net.minecraft.network.packet.s2c.play.TitleS2CPacket;
 import net.minecraft.registry.RegistryKey;
 import net.minecraft.registry.RegistryKeys;
 import net.minecraft.server.MinecraftServer;
@@ -49,7 +52,7 @@ public final class PracticeSession {
     private static final int WIN_GRACE_TICKS = 40;
     private static final String LOG = "[Unstable PVP Practice] ";
 
-    public enum State { RUNNING, PAUSED, FINISHED }
+    public enum State { RUNNING, PAUSED, WON, FINISHED }
 
     private static final Map<UUID, PracticeSession> SESSIONS = new HashMap<>();
     private static final Map<UUID, NbtCompound> PENDING_RESTORE = new HashMap<>();
@@ -72,6 +75,7 @@ public final class PracticeSession {
     private State state = State.RUNNING;
     private boolean usingFallbackMobs;
     private boolean restorePending;
+    private boolean cleanedUp;
 
     private PracticeSession(UUID playerId, String arenaId, String kitId,
                             int initialBotCount, NbtCompound savedPlayer) {
@@ -154,13 +158,23 @@ public final class PracticeSession {
         NbtCompound saved = capturePlayer(player);
 
         Vec3d spawn = arenaSpawn(world, arena);
+        if (spawn == null) {
+            message(player, "Could not find a safe surface spot for this arena.");
+            return;
+        }
+        List<Vec3d> botSpawns = ArenaManager.planBotSpawns(world, spawn, count);
+        if (botSpawns == null) {
+            message(player, "Not enough safe surface space for " + count
+                    + " bots within 50 blocks. Try fewer bots.");
+            return;
+        }
+
         player.teleport(world, spawn.x, spawn.y, spawn.z, 0.0f, 0.0f);
         KitApplier.apply(player, kit);
 
         PracticeSession session = new PracticeSession(player.getUuid(), arenaId, kitId, count, saved);
         session.server = server;
 
-        List<Vec3d> botSpawns = ArenaManager.botSpawns(world, spawn, count);
         if (PrimeBotAdapter.available(server)) {
             for (int i = 0; i < count; i++) {
                 String name = "PVPBot" + (i + 1);
@@ -176,6 +190,16 @@ public final class PracticeSession {
                 session.aliveBots.add(id);
                 session.botNames.put(id, name);
                 session.botPositions.put(id, botSpawns.get(i));
+            }
+            // Readiness gate: never start a match with a bot that failed to
+            // initialize properly.
+            for (UUID id : session.aliveBots) {
+                if (PrimeBotAdapter.isDefeated(server, id)) {
+                    session.removeMatchBots(server);
+                    restoreNow(player, saved);
+                    message(player, "A bot failed to initialize. Match cancelled.");
+                    return;
+                }
             }
         } else {
             session.spawnFallbackMobs(world, botSpawns);
@@ -213,6 +237,10 @@ public final class PracticeSession {
         PracticeSession session = SESSIONS.get(player.getUuid());
         if (session == null || session.state == State.FINISHED) {
             message(player, "No active match.");
+            return;
+        }
+        if (session.state == State.WON) {
+            message(player, "This match is already won - press Stop Game to finish it.");
             return;
         }
         if (paused && session.state == State.RUNNING) {
@@ -292,7 +320,7 @@ public final class PracticeSession {
             suspendForDisconnect(server);
             return;
         }
-        if (!player.isAlive() && state != State.FINISHED) {
+        if (!player.isAlive() && state == State.RUNNING) {
             defeat(server, player);
             return;
         }
@@ -334,15 +362,37 @@ public final class PracticeSession {
             sendStatus(player);
         }
         if (server != null) {
-            persist(server, state == State.PAUSED ? "PAUSED" : "RUNNING");
+            persist(server, state == State.WON ? "WON"
+                    : state == State.PAUSED ? "PAUSED" : "RUNNING");
         }
     }
 
+    /**
+     * Victory is a durable, non-terminal state: the timer stops and the
+     * announcement plays, but the session (and the original inventory
+     * snapshot) stays until the player stops it from the P menu.
+     */
     private void win(MinecraftServer server, ServerPlayerEntity player) {
-        state = State.FINISHED;
-        ServerPlayNetworking.send(player,
-                new PracticeNetworking.WinPayload(arenaId, kitId, ticks, initialBotCount));
-        practiceCleanup(server, player, true);
+        if (state != State.RUNNING) {
+            return;
+        }
+        state = State.WON;
+        announceVictory(player);
+        persist(server, "WON");
+        sendStatus(player);
+        removeMatchBots(server);
+        restoreRespawnSetting(server);
+    }
+
+    private void announceVictory(ServerPlayerEntity player) {
+        int seconds = ticks / 20;
+        String time = String.format("%02d:%02d", seconds / 60, seconds % 60);
+        player.networkHandler.sendPacket(new TitleS2CPacket(Text.literal("VICTORY!")));
+        player.networkHandler.sendPacket(new SubtitleS2CPacket(
+                Text.literal("Cleared " + initialBotCount + " opponents in " + time)));
+        player.networkHandler.sendPacket(new TitleFadeS2CPacket(10, 70, 20));
+        message(player, "Congratulations! All " + initialBotCount + " opponents defeated in "
+                + time + ". Press P when you are ready to stop the match.");
     }
 
     private void defeat(MinecraftServer server, ServerPlayerEntity player) {
@@ -368,9 +418,12 @@ public final class PracticeSession {
             SESSIONS.remove(playerId);
             return;
         }
-        state = State.PAUSED;
+        // A won match keeps its WON state so rejoining never respawns bots.
+        if (state != State.WON) {
+            state = State.PAUSED;
+        }
         if (server != null) {
-            persist(server, "PAUSED");
+            persist(server, state == State.WON ? "WON" : "PAUSED");
             removeMatchBots(server);
             restoreRespawnSetting(server);
         }
@@ -446,14 +499,20 @@ public final class PracticeSession {
             return;
         }
 
-        String savedDim = saved.getString("dimension");
-        String currentDim = player.getServerWorld().getRegistryKey().getValue().toString();
-        String savedWorld = saved.getString("world");
-        String currentWorld = worldName(server);
-        if ((!savedDim.isEmpty() && !savedDim.equals(currentDim))
-                || (!savedWorld.isEmpty() && !savedWorld.equals(currentWorld))) {
-            message(player, "You have a paused practice match in another world. Join that world to resume it.");
-            return;
+        // A won match carries no bots and needs no teleport, so it can be
+        // stopped from any world. Paused/running matches must be restored in
+        // the world where they were played.
+        boolean won = "WON".equals(snapshot.getString("state"));
+        if (!won) {
+            String savedDim = saved.getString("dimension");
+            String currentDim = player.getServerWorld().getRegistryKey().getValue().toString();
+            String savedWorld = saved.getString("world");
+            String currentWorld = worldName(server);
+            if ((!savedDim.isEmpty() && !savedDim.equals(currentDim))
+                    || (!savedWorld.isEmpty() && !savedWorld.equals(currentWorld))) {
+                message(player, "You have a paused practice match in another world. Join that world to resume it.");
+                return;
+            }
         }
         if (SESSIONS.containsKey(player.getUuid()) || !SESSIONS.isEmpty()) {
             message(player, "A paused practice match is saved, but another match is running.");
@@ -468,8 +527,10 @@ public final class PracticeSession {
 
     private static void onServerStopping(MinecraftServer server) {
         for (PracticeSession session : new ArrayList<>(SESSIONS.values())) {
-            session.state = State.PAUSED;
-            session.persist(server, "PAUSED");
+            if (session.state != State.WON) {
+                session.state = State.PAUSED;
+            }
+            session.persist(server, session.state == State.WON ? "WON" : "PAUSED");
             session.restoreRespawnSetting(server);
         }
         SESSIONS.clear();
@@ -486,7 +547,12 @@ public final class PracticeSession {
                 nbt.getCompound("savedPlayer"));
         session.ticks = nbt.getInt("ticks");
         session.defeatedBots = nbt.getInt("defeated");
-        session.state = State.PAUSED;
+        session.state = "WON".equals(nbt.getString("state")) ? State.WON : State.PAUSED;
+        // Backward compatibility: a paused snapshot where every opponent was
+        // already dead can only mean the win happened right before the save.
+        if (session.state != State.WON && session.defeatedBots >= session.initialBotCount) {
+            session.state = State.WON;
+        }
         return session;
     }
 
@@ -499,9 +565,20 @@ public final class PracticeSession {
             return;
         }
 
+        if (state == State.WON) {
+            // A won match needs no bots and no teleport: just let the player
+            // stop it (and get the original inventory back) when they want.
+            sendStatus(player);
+            message(player, "Saved victory: " + arena.name
+                    + " - press P to stop the match and restore your inventory.");
+            return;
+        }
+
         ServerWorld world = player.getServerWorld();
         Vec3d spawn = arenaSpawn(world, arena);
-        player.teleport(world, spawn.x, spawn.y, spawn.z, 0.0f, 0.0f);
+        if (spawn != null) {
+            player.teleport(world, spawn.x, spawn.y, spawn.z, 0.0f, 0.0f);
+        }
 
         NbtList savedBots = savedPlayer.getList("aliveBots", NbtElement.COMPOUND_TYPE);
         int restored = 0;
@@ -556,6 +633,12 @@ public final class PracticeSession {
     /** Removes bots/entities, restores player state, clears the saved entry. */
     private void practiceCleanup(MinecraftServer server, ServerPlayerEntity player,
                                  boolean restoreInventory) {
+        // Idempotent: a repeated Stop payload must never restore twice.
+        if (cleanedUp) {
+            return;
+        }
+        cleanedUp = true;
+        SESSIONS.remove(playerId);
         removeMatchBots(server);
         restoreRespawnSetting(server);
         if (restoreInventory && player != null) {
@@ -604,9 +687,8 @@ public final class PracticeSession {
 
     private static Vec3d arenaSpawn(ServerWorld world, ContentData.ArenaDef arena) {
         int x = arena.spawn_x != null ? arena.spawn_x : world.getSpawnPos().getX();
-        int y = arena.spawn_y != null ? arena.spawn_y : world.getSpawnPos().getY();
         int z = arena.spawn_z != null ? arena.spawn_z : world.getSpawnPos().getZ();
-        return ArenaManager.findSafeSpot(world, x, y, z);
+        return ArenaManager.findSurfaceSpot(world, x, z);
     }
 
     private static NbtCompound capturePlayer(ServerPlayerEntity player) {
@@ -697,13 +779,13 @@ public final class PracticeSession {
 
     private void sendStatus(ServerPlayerEntity player) {
         ServerPlayNetworking.send(player, new PracticeNetworking.StatusPayload(
-                true, state == State.PAUSED, arenaId, kitId, aliveBots.size(),
-                initialBotCount, defeatedBots, ticks));
+                true, state == State.PAUSED, state == State.WON, arenaId, kitId,
+                aliveBots.size(), initialBotCount, defeatedBots, ticks));
     }
 
     private void sendInactiveStatus(ServerPlayerEntity player) {
         ServerPlayNetworking.send(player, new PracticeNetworking.StatusPayload(
-                false, false, arenaId, kitId, 0, initialBotCount, defeatedBots, ticks));
+                false, false, false, arenaId, kitId, 0, initialBotCount, defeatedBots, ticks));
     }
 
     private static void message(ServerPlayerEntity player, String text) {

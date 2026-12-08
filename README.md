@@ -8,8 +8,10 @@ A Fabric mod for Minecraft 1.21.1 that turns singleplayer into an arena practice
 2. **Play Levels** shows six arena cards with item icons: Forest, Stone, Nether, End, Snow and Desert.
 3. Select an arena and press **Play**.
 4. Choose a bot count (1-20) and a kit, then **Start Match**.
-5. Fight the PrimeBot opponents inside the selected real map.
+5. Fight the PrimeBot opponents inside the selected real map. You and the bots are placed on standable surface ground, with every bot within 50 blocks of you.
 6. Press **P** any time for the practice menu: **Pause Match**, **Resume Match**, **Stop Game**, or back to the game.
+
+When every opponent is defeated the victory title and a congrats message play in game, the timer stops, and the match stays open in a `WON` state - nothing is torn down until you press **Stop Game** yourself (which restores your original inventory).
 
 Pausing freezes the timer and every opponent's AI, and damage is disabled while paused. A paused match is saved to the world, so you can leave the world, reopen it later and resume or stop it from the P menu. The remaining opponents are rebuilt when you resume; PrimeBot's internal AI state is not serialized, so a resumed match is an approximate reconstruction.
 

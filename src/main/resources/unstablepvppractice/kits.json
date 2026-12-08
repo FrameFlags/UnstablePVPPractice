@@ -131,8 +131,8 @@
       ]
     },
     {
-      "id": "crystal",
-      "name": "Crystal",
+      "id": "crystal_brawl",
+      "name": "Crystal Brawl",
       "items": [
         { "item": "minecraft:netherite_helmet", "enchantments": { "minecraft:protection": 3, "minecraft:unbreaking": 3 } },
         { "item": "minecraft:netherite_chestplate", "enchantments": { "minecraft:protection": 3, "minecraft:unbreaking": 3 } },

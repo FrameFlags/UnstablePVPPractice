@@ -45,7 +45,7 @@ Kits come from the bundled kit files (`kits.json` and `kits/primebot_kits.json`)
 
 ## Bot AI
 
-Bots run the PrimeBot decision engine (goal scoring for melee, shield-break, ranged, mace, crystal, sustain, survival and pursuit) with the difficulty profile you pick. Each bot's goal weights are then lightly biased by what its kit can actually do - an axe+shield kit leans toward shield-break, a crystal kit toward explosive assault, a bow kit toward ranged pressure - with one modest multiplier per goal so tactics never compound into an obsession. Combat decision math itself is unchanged; the bias only nudges which goal wins.
+Bots run the PrimeBot decision engine (goal scoring for melee, shield-break, ranged, mace, crystal, sustain, survival and pursuit) with the difficulty profile you pick. Each bot's goal weights are then lightly biased by what its kit can actually do - an axe+shield kit leans toward shield-break, a crystal kit toward explosive assault, a bow kit toward ranged pressure - with one modest multiplier per goal so tactics never compound into an obsession. Combat decision math itself is unchanged; the bias only nudges which goal wins. When hurt, bots eat or self-splash to heal, and at low health with an opponent nearby they spend an ender pearl to reset the distance before topping up.
 
 ## Development
 

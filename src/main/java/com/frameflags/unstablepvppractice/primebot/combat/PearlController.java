@@ -47,6 +47,16 @@ public final class PearlController {
     public static final double MIN_OFFENSIVE_RANGE = 12.0;
     /** Above this distance the throw cannot reach the target. */
     public static final double MAX_OFFENSIVE_RANGE = 36.0;
+
+    /**
+     * Health at or below which a carried pearl is spent to reset the fight so
+     * the bot can heal, even when a combat goal won the decision.
+     */
+    private static final float RETREAT_HEALTH = 10.0f;
+    /** Pearl teleport costs health on landing: never throw at a lethal level. */
+    private static final float PEARL_MIN_HEALTH = 5.0f;
+    /** Only reset when the opponent is close enough to finish the bot. */
+    private static final double RETREAT_THREAT_RANGE = 12.0;
     private static final int MAX_TRACE_LINES = 64;
 
     private int cooldownTicks;
@@ -87,6 +97,18 @@ public final class PearlController {
         if (intent == ActionIntent.ESCAPE_TELEPORT) {
             tickEscape(self, state, inventory, selfTeam, actuator);
             return;
+        }
+        // Low health is its own emergency: buy space with a pearl so the
+        // sustain pass can heal. The landing damage makes this unsafe below
+        // PEARL_MIN_HEALTH, and a cooldown keeps it from chaining.
+        if (self.getHealth() > PEARL_MIN_HEALTH && self.getHealth() <= RETREAT_HEALTH
+                && cooldownTicks <= 0) {
+            PlayerObservation retreatTarget =
+                    GoalContextFactory.selectHostileTarget(state, selfTeam);
+            if (retreatTarget != null && retreatTarget.distance() <= RETREAT_THREAT_RANGE) {
+                tickEscape(self, state, inventory, selfTeam, actuator);
+                return;
+            }
         }
         GoalType winner = decision.isEmpty() ? GoalType.IDLE : decision.winner();
         if ((winner != GoalType.MACE_DIVE && winner != GoalType.PURSUIT) || cooldownTicks > 0) {

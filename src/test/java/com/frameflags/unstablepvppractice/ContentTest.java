@@ -90,7 +90,7 @@ class ContentTest {
     void practiceKitLibraryCoversCorePvpModes() {
         Map<String, KitDefinition> kits = KitLoader.loadAll();
         for (String id : List.of("sword", "axe", "combo", "gapple", "nodebuff",
-                "crystal", "web", "bow")) {
+                "crystal_brawl", "web", "bow")) {
             assertTrue(kits.containsKey(id), "missing kit " + id);
         }
     }

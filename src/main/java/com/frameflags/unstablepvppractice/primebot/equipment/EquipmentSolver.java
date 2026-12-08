@@ -119,7 +119,8 @@ public final class EquipmentSolver {
             return -1;
         }
         return switch (winner) {
-            case MELEE_ENGAGE, PURSUIT, EXPLOSIVE_ASSAULT, SUSTAIN -> bestStrikeSlot(inventory);
+            case MELEE_ENGAGE, PURSUIT, EXPLOSIVE_ASSAULT, SUSTAIN, EMERGENCY_SURVIVAL ->
+                    bestStrikeSlot(inventory);
             case SHIELD_BREAK -> {
                 int axe = bestMeleeSlot(inventory, true);
                 // A kit without an axe still has to swing something at a shield.

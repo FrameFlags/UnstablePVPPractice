@@ -85,7 +85,9 @@ public final class GenericComponentCapabilityProvider implements ItemCapabilityP
             granted.add(ItemCapability.CONSUME_BUFF);
         }
 
-        if (false) {
+        // 1.21.1 shields carry the blocks-attacks component; that is the
+        // component-backed evidence of a raised guard, not the item name.
+        if (stack.contains(DataComponentTypes.BLOCKS_ATTACKS)) {
             granted.add(ItemCapability.DEFENSE_BLOCK);
         }
 

@@ -53,6 +53,8 @@ public final class PracticeSession {
     private static final int MISSING_BOT_GRACE_TICKS = 100;
     private static final int WIN_GRACE_TICKS = 40;
     private static final String LOG = "[Unstable PVP Practice] ";
+    /** Grace period before a restored match resumes on its own. */
+    private static final int AUTO_RESUME_DELAY_TICKS = 60;
 
     public enum State { RUNNING, PAUSED, WON, FINISHED }
 
@@ -70,6 +72,7 @@ public final class PracticeSession {
     private final Set<UUID> aliveBots = new LinkedHashSet<>();
     private final Map<UUID, String> botNames = new LinkedHashMap<>();
     private final Map<UUID, Vec3d> botPositions = new LinkedHashMap<>();
+    private long autoResumeTick = -1L;
     private final Map<UUID, Integer> missingSince = new HashMap<>();
     private NbtCompound savedPlayer;
     private MinecraftServer server;
@@ -167,7 +170,7 @@ public final class PracticeSession {
             message(player, "Could not find a safe surface spot for this arena.");
             return;
         }
-        List<Vec3d> botSpawns = ArenaManager.planBotSpawns(world, spawn, count);
+        List<Vec3d> botSpawns = ArenaManager.planBotSpawns(world, spawn, player.getYaw(), count);
         if (botSpawns == null) {
             message(player, "Not enough safe surface space for " + count
                     + " bots within 50 blocks. Try fewer bots.");
@@ -256,6 +259,7 @@ public final class PracticeSession {
             return;
         }
         if (paused && session.state == State.RUNNING) {
+            session.autoResumeTick = -1L;
             session.state = State.PAUSED;
             session.applyPause(true);
             session.persist(player.getServer(), "PAUSED");
@@ -335,6 +339,14 @@ public final class PracticeSession {
         if (!player.isAlive() && state == State.RUNNING) {
             defeat(server, player);
             return;
+        }
+        if (state == State.PAUSED && autoResumeTick >= 0 && server.getTicks() >= autoResumeTick) {
+            autoResumeTick = -1L;
+            state = State.RUNNING;
+            applyPause(false);
+            persist(server, "RUNNING");
+            sendStatus(player);
+            message(player, "Match auto-resumed.");
         }
         if (state != State.RUNNING) {
             return;
@@ -595,6 +607,7 @@ public final class PracticeSession {
         Vec3d spawn = arenaSpawn(world, arena);
         if (spawn != null) {
             player.teleport(world, spawn.x, spawn.y, spawn.z, 0.0f, 0.0f);
+            clearArenaDrops(world, spawn);
         }
 
         NbtList savedBots = savedPlayer.getList("aliveBots", NbtElement.COMPOUND_TYPE);
@@ -623,8 +636,9 @@ public final class PracticeSession {
         applyPause(true);
         persist(server, "PAUSED");
         sendStatus(player);
+        autoResumeTick = server.getTicks() + AUTO_RESUME_DELAY_TICKS;
         message(player, "Paused match found: " + arena.name + " | bots left=" + aliveBots.size()
-                + " | press P to resume or stop.");
+                + " | resuming in 3 seconds (press P to stay paused or stop).");
     }
 
     // ── Cleanup ────────────────────────────────────────────────────────
@@ -684,6 +698,7 @@ public final class PracticeSession {
         }
         if (player != null) {
             sendInactiveStatus(player);
+            clearArenaDrops(player.getServerWorld(), player.getPos());
         }
         SESSIONS.remove(playerId);
         restorePending = false;

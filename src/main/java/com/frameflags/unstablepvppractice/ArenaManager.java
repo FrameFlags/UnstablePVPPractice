@@ -22,7 +22,6 @@ public final class ArenaManager {
     private static final int RING_SEARCH = 8;
     private static final double BOT_MAX_DISTANCE = 50.0;
     private static final double BOT_MIN_SEPARATION = 3.0;
-    private static final double GOLDEN_ANGLE = Math.PI * (3.0 - Math.sqrt(5.0));
     private static final int MAX_PLACEMENT_ATTEMPTS = 32;
 
     private ArenaManager() {
@@ -114,7 +113,8 @@ public final class ArenaManager {
      * from each other. Returns null when the arena cannot fit them - the
      * caller must abort rather than place bots unsafely.
      */
-    public static List<Vec3d> planBotSpawns(ServerWorld world, Vec3d playerPos, int count) {
+    public static List<Vec3d> planBotSpawns(ServerWorld world, Vec3d playerPos,
+                                             float playerYaw, int count) {
         List<Vec3d> spawns = new ArrayList<>(count);
         for (int i = 0; i < count; i++) {
             Vec3d found = null;
@@ -122,7 +122,12 @@ public final class ArenaManager {
                 double fraction = count == 1 ? 0.5 : (i + 0.5) / count;
                 double radius = Math.min(BOT_MAX_DISTANCE - 1.0,
                         10.0 + fraction * 35.0 + (attempt % 4) * 2.0);
-                double angle = (i + attempt * 0.618) * GOLDEN_ANGLE;
+                // The first bot sits exactly on the player's view ray (yaw 0
+                // faces +Z), the rest spread evenly around the ring.
+                double baseAngle = Math.toRadians(playerYaw + 90.0);
+                double angle = i == 0
+                        ? baseAngle
+                        : baseAngle + Math.PI * 2.0 * i / count + attempt * 0.618;
                 double x = playerPos.x + Math.cos(angle) * radius;
                 double z = playerPos.z + Math.sin(angle) * radius;
 

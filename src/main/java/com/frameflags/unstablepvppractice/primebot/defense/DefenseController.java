@@ -644,7 +644,7 @@ public final class DefenseController {
     /** Main-inventory slot with a strength/swiftness splash the bot lacks, or -1. */
     private static int findBuffSplashSlot(ServerPlayerEntity self) {
         boolean wantsStrength = self.getStatusEffect(StatusEffects.STRENGTH) == null;
-        boolean wantsSwiftness = self.getStatusEffect(StatusEffects.SWIFTNESS) == null;
+        boolean wantsSwiftness = self.getStatusEffect(StatusEffects.SPEED) == null;
         if (!wantsStrength && !wantsSwiftness) {
             return -1;
         }

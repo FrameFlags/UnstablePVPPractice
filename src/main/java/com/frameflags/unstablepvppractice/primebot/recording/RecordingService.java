@@ -16,6 +16,7 @@ import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
 
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.damage.DamageSource;
@@ -198,6 +199,37 @@ public final class RecordingService {
         if (service != null) {
             service.recordBot(player, action);
         }
+    }
+
+    /**
+     * Called from the living-entity damage mixin. Attaches one applied damage
+     * event to the victim's row for this tick.
+     *
+     * <p>Fabric API has no after-damage event on 1.21.1, so the mixin is the
+     * only server-observable proof that a swing actually landed. Without it
+     * every recorded attack reads as a miss and the learned thresholds are
+     * trained on false data.
+     *
+     * @param victim the entity that took the damage
+     * @param source the damage source (attacker, projectile owner, type)
+     * @param amount the applied amount after armor and enchantments
+     */
+    public static void noteDamage(LivingEntity victim, DamageSource source, float amount) {
+        if (!(victim instanceof PlayerEntity) || source == null || amount <= 0.0f) {
+            return;
+        }
+        MinecraftServer victimServer = victim.getEntityWorld().getServer();
+        RecordingService service = victimServer == null ? null : SERVICES.get(victimServer);
+        if (service == null || service.writer == null) {
+            return;
+        }
+        String victimName = victim.getName().getString();
+        Entity attacker = source.getAttacker();
+        String attackerName = attacker == null ? "" : attacker.getName().getString();
+        service.damageEvents
+                .computeIfAbsent(victimName, key -> new ArrayList<>())
+                .add(new DamageState(attackerName, victimName, amount, amount,
+                        false, source.getName()));
     }
 
     // ── Session lifecycle ───────────────────────────────────────────────

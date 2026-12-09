@@ -104,6 +104,11 @@ public final class MaceController {
     private int smashGateOther;
     private int smashGateIssued;
 
+    // Per-episode phase histogram, logged when an opener ends. A dive that
+    // never reaches SMASHING then says which phase ate the time instead of
+    // only that no smash happened.
+    private final int[] episodePhaseTicks = new int[MacePhase.values().length];
+
     /** Perfect execution; existing tests and the {@code default} profile use this. */
     public MaceController() {
         this(HumanizationSettings.PERFECT, 0L);
@@ -291,6 +296,10 @@ public final class MaceController {
             rechainDecided = true;
         }
 
+        if (phase != MacePhase.IDLE) {
+            episodePhaseTicks[phase.ordinal()]++;
+        }
+
         MacePlan plan;
         try {
             plan = MaceSolver.solve(facts, phase, phaseTicks, difficulty, rechainAllowed);
@@ -444,6 +453,12 @@ public final class MaceController {
         if (previous == MacePhase.SMASHING && next != MacePhase.SMASHING) {
             logSmashSummary();
         }
+        if ((next == MacePhase.IDLE && previous != MacePhase.IDLE)
+                || (next == MacePhase.RECHAINING
+                        && previous != MacePhase.RECHAINING
+                        && previous != MacePhase.IDLE)) {
+            logEpisode();
+        }
         if (next == MacePhase.RECOVERY) {
             recoveries++;
         }
@@ -562,10 +577,35 @@ public final class MaceController {
         smashGateIssued = 0;
     }
 
+    /**
+     * Logs the phase histogram of the episode that just ended and resets it.
+     * Reads as {@code mace episode: equipping=12 launching=3 ... (total=40)}.
+     */
+    private void logEpisode() {
+        int total = 0;
+        StringBuilder counts = new StringBuilder();
+        for (MacePhase p : MacePhase.values()) {
+            int n = episodePhaseTicks[p.ordinal()];
+            if (n <= 0) {
+                continue;
+            }
+            if (counts.length() > 0) {
+                counts.append(' ');
+            }
+            counts.append(p.name().toLowerCase(java.util.Locale.ROOT)).append('=').append(n);
+            total += n;
+        }
+        if (total > 0) {
+            LOGGER.info("[PrimeBot] mace episode: {} (total={})", counts, total);
+            java.util.Arrays.fill(episodePhaseTicks, 0);
+        }
+    }
+
     private void release(PrimeBotActuator actuator) {
         if (phase != MacePhase.IDLE && actuator != null) {
             actuator.stopMoving();
         }
+        logEpisode();
         phase = MacePhase.IDLE;
         phaseTicks = 0;
         cooldownTicks = 0;

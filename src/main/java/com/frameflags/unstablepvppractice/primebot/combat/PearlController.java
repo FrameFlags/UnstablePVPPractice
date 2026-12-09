@@ -53,6 +53,8 @@ public final class PearlController {
     private static final float PEARL_MIN_HEALTH = 5.0f;
     /** Only reset when the opponent is close enough to finish the bot. */
     private static final double RETREAT_THREAT_RANGE = 12.0;
+    /** Minimum retreat threshold while being hit. */
+    private static final float HURT_RETREAT_HEALTH = 16.0f;
     private static final int MAX_TRACE_LINES = 64;
 
     private int cooldownTicks;
@@ -103,8 +105,13 @@ public final class PearlController {
             PlayerObservation threat = GoalContextFactory.selectHostileTarget(state, selfTeam);
             if (threat != null) {
                 Entity threatEntity = self.getEntityWorld().getEntityById(threat.entityId());
+                // Under active fire the retreat threshold gets a floor: a
+                // sword exchange at 15 HP should still reset, even if the
+                // learned pearl timing sits lower.
+                float retreatHealth = (float) Math.max(
+                        PracticeLearning.pearlRetreatHealth(), HURT_RETREAT_HEALTH);
                 boolean hurtRetreat = self.hurtTime > 0
-                        && self.getHealth() <= (float) PracticeLearning.pearlRetreatHealth()
+                        && self.getHealth() <= retreatHealth
                         && threat.distance() <= RETREAT_THREAT_RANGE;
                 boolean incomingDive = threatEntity != null && IncomingDive.predicts(
                         self.getX(), self.getY(), self.getZ(),

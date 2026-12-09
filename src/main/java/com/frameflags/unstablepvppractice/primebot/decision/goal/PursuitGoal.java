@@ -38,6 +38,13 @@ public final class PursuitGoal implements TacticalGoal {
 
     /** Chase utility starts here. */
     public static final double BAND_A = 6.0;
+    /**
+     * Inside this distance pursuit stops scoring: chasing is for closing
+     * distance, and a bot that keeps walking onto the opponent's exact
+     * position instead of fighting reads as mindless. Melee/sustain own
+     * this range.
+     */
+    public static final double MIN_DISTANCE = 4.0;
     /** Chase utility is full from here. */
     public static final double BAND_B = 10.0;
     /** Chase utility starts to fade here. */
@@ -63,6 +70,7 @@ public final class PursuitGoal implements TacticalGoal {
     public double evaluate(GoalContext context) {
         if (!context.hasTarget()) return 0.0;
         GoalContext.TargetFacts target = context.target();
+        if (target.distance() <= MIN_DISTANCE) return 0.0;
 
         boolean remembered = !target.visible() && target.distance() > UNSEEN_FULL_BAND;
         double band = remembered

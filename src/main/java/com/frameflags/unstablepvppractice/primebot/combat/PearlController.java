@@ -7,6 +7,7 @@ import com.frameflags.unstablepvppractice.primebot.capability.ItemDescriptor;
 import com.frameflags.unstablepvppractice.primebot.decision.ActionIntent;
 import com.frameflags.unstablepvppractice.primebot.decision.DecisionSnapshot;
 import com.frameflags.unstablepvppractice.primebot.decision.GoalContextFactory;
+import com.frameflags.unstablepvppractice.PracticeLearning;
 import com.frameflags.unstablepvppractice.primebot.decision.GoalType;
 import com.frameflags.unstablepvppractice.primebot.equipment.EquipmentSolver;
 import com.frameflags.unstablepvppractice.primebot.perception.observation.PlayerObservation;
@@ -48,11 +49,6 @@ public final class PearlController {
     /** Above this distance the throw cannot reach the target. */
     public static final double MAX_OFFENSIVE_RANGE = 36.0;
 
-    /**
-     * Health at or below which a carried pearl is spent to reset the fight so
-     * the bot can heal, even when a combat goal won the decision.
-     */
-    private static final float RETREAT_HEALTH = 14.0f;
     /** Pearl teleport costs health on landing: never throw at a lethal level. */
     private static final float PEARL_MIN_HEALTH = 5.0f;
     /** Only reset when the opponent is close enough to finish the bot. */
@@ -108,7 +104,7 @@ public final class PearlController {
             if (threat != null) {
                 Entity threatEntity = self.getEntityWorld().getEntityById(threat.entityId());
                 boolean hurtRetreat = self.hurtTime > 0
-                        && self.getHealth() <= RETREAT_HEALTH
+                        && self.getHealth() <= (float) PracticeLearning.pearlRetreatHealth()
                         && threat.distance() <= RETREAT_THREAT_RANGE;
                 boolean incomingDive = threatEntity != null && IncomingDive.predicts(
                         self.getX(), self.getY(), self.getZ(),

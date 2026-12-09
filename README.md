@@ -17,6 +17,12 @@ Pausing freezes the timer and every opponent's AI, and damage is disabled while 
 
 Stopping a match restores your original inventory and position exactly once and removes the saved match.
 
+## Learning from fights
+
+Every practice match is recorded with the bundled dataset recorder: both you and the bots, every tick, including position, health, hunger, armor, hotbar, effects, actions and damage events. Recordings land in `logs/primebot-dataset`.
+
+When a match ends the recording is analyzed on a background thread. A report (`<recording>.analysis.md`) is written next to it with per-side statistics (accuracy, sprint and air hits, healing and pearl timing, damage) and proposed changes with confidence levels. Bounded lessons - pearl-retreat health, consume threshold and small goal-weight multipliers - are saved to `config/unstablepvppractice/adaptive.json` and applied to future bots automatically. Delete that file to reset the bots to their defaults.
+
 ## Requirements
 
 - Minecraft 1.21.1

@@ -37,6 +37,7 @@ public final class UnstablePVPPracticeClient implements net.fabricmc.api.ClientM
 
     @Override
     public void onInitializeClient() {
+        AdaptiveTuningStore.load();
         KeyBindingHelper.registerKeyBinding(MENU_KEY);
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {

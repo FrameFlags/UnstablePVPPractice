@@ -222,6 +222,7 @@ public final class PracticeSession {
                 + " | bots=" + count + " | pause any time with P");
         UnstablePVPPractice.LOGGER.info("UVPP_SESSION_START: arena={} kit={} bots={} primebot={}",
                 arenaId, kitId, count, !session.usingFallbackMobs);
+        FightRecorder.start(server, "practice-" + arenaId + "-" + kitId + "-" + difficulty);
     }
 
     private void spawnFallbackMobs(ServerWorld world, List<Vec3d> positions) {
@@ -386,6 +387,7 @@ public final class PracticeSession {
         }
         state = State.WON;
         announceVictory(player);
+        FightRecorder.stopAndAnalyze(server, player.getName().getString(), "win");
         persist(server, "WON");
         sendStatus(player);
         removeMatchBots(server);
@@ -405,6 +407,7 @@ public final class PracticeSession {
 
     private void defeat(MinecraftServer server, ServerPlayerEntity player) {
         state = State.FINISHED;
+        FightRecorder.stopAndAnalyze(server, player.getName().getString(), "defeat");
         restorePending = true;
         PENDING_RESTORE.put(playerId, savedPlayer);
         // Keep the snapshot so the original inventory survives a crash between
@@ -434,6 +437,7 @@ public final class PracticeSession {
             persist(server, state == State.WON ? "WON" : "PAUSED");
             removeMatchBots(server);
             restoreRespawnSetting(server);
+            FightRecorder.stop(server, "disconnect");
         }
         SESSIONS.remove(playerId);
     }
@@ -534,6 +538,7 @@ public final class PracticeSession {
     }
 
     private static void onServerStopping(MinecraftServer server) {
+        FightRecorder.stop(server, "shutdown");
         for (PracticeSession session : new ArrayList<>(SESSIONS.values())) {
             if (session.state != State.WON) {
                 session.state = State.PAUSED;
@@ -648,6 +653,8 @@ public final class PracticeSession {
         }
         cleanedUp = true;
         SESSIONS.remove(playerId);
+        FightRecorder.stopAndAnalyze(server,
+                player != null ? player.getName().getString() : "", "stop");
         removeMatchBots(server);
         restoreRespawnSetting(server);
         if (restoreInventory && player != null) {

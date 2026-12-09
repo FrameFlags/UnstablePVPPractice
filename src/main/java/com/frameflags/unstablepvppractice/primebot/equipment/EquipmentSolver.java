@@ -126,8 +126,22 @@ public final class EquipmentSolver {
                 // A kit without an axe still has to swing something at a shield.
                 yield axe >= 0 ? axe : bestStrikeSlot(inventory);
             }
+            // The opener must actually hold a mace: recorded fights showed
+            // MACE_DIVE winning for hundreds of ticks with a sword in hand.
+            case MACE_DIVE -> bestMaceSlot(inventory);
             default -> -1;
         };
+    }
+
+    /** Main-inventory slot of the first smash-capable item, or -1. */
+    private static int bestMaceSlot(InventorySnapshot inventory) {
+        List<ItemDescriptor> items = inventory.mainInventory();
+        for (int i = 0; i < items.size(); i++) {
+            if (items.get(i).capabilities().contains(ItemCapability.SMASH_ATTACK)) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     /**

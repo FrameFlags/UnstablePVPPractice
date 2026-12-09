@@ -189,7 +189,10 @@ public final class MaceController {
         // the dive (keeping flight - the elytra is never stripped in the air)
         // and back off so the solver cannot re-commit next tick. The
         // chestplate returns through the equipment pass once grounded.
-        if (phase == MacePhase.DIVING && lastDamageTick >= 0
+        // Also counts a wounded bot that is still gliding: flight is kept
+        // (never stripped in the air), but the opener stops committing.
+        if ((phase == MacePhase.DIVING || self.checkFallFlying())
+                && lastDamageTick >= 0
                 && now - lastDamageTick <= DAMAGE_WINDOW_TICKS
                 && self.getHealth() <= self.getMaxHealth() * ABORT_HEALTH_FRACTION) {
             release(actuator);

@@ -646,7 +646,7 @@
           "item": "minecraft:splash_potion",
           "components": {
             "minecraft:potion_contents": {
-              "potion": "minecraft:strong_strength"
+              "potion": "minecraft:strong_healing"
             }
           }
         },
@@ -655,7 +655,7 @@
           "item": "minecraft:splash_potion",
           "components": {
             "minecraft:potion_contents": {
-              "potion": "minecraft:strong_strength"
+              "potion": "minecraft:strong_healing"
             }
           }
         },
@@ -664,7 +664,7 @@
           "item": "minecraft:splash_potion",
           "components": {
             "minecraft:potion_contents": {
-              "potion": "minecraft:strong_strength"
+              "potion": "minecraft:strong_healing"
             }
           }
         },
@@ -673,7 +673,7 @@
           "item": "minecraft:splash_potion",
           "components": {
             "minecraft:potion_contents": {
-              "potion": "minecraft:strong_strength"
+              "potion": "minecraft:strong_healing"
             }
           }
         },
@@ -682,7 +682,7 @@
           "item": "minecraft:splash_potion",
           "components": {
             "minecraft:potion_contents": {
-              "potion": "minecraft:strong_strength"
+              "potion": "minecraft:strong_healing"
             }
           }
         },
@@ -1709,6 +1709,18 @@
       "items": [
         {
           "slot": "hotbar.0",
+          "item": "minecraft:netherite_sword",
+          "components": {
+            "minecraft:enchantments": {
+              "levels": {
+                "minecraft:sharpness": 5,
+                "minecraft:unbreaking": 3
+              }
+            }
+          }
+        },
+        {
+          "slot": "hotbar.1",
           "item": "minecraft:mace",
           "components": {
             "minecraft:enchantments": {
@@ -1721,7 +1733,7 @@
           }
         },
         {
-          "slot": "hotbar.1",
+          "slot": "hotbar.2",
           "item": "minecraft:mace",
           "components": {
             "minecraft:enchantments": {
@@ -1733,7 +1745,11 @@
           }
         },
         {
-          "slot": "hotbar.2",
+          "slot": "hotbar.3",
+          "item": "minecraft:elytra"
+        },
+        {
+          "slot": "hotbar.4",
           "item": "minecraft:firework_rocket",
           "count": 64,
           "components": {
@@ -1743,24 +1759,8 @@
           }
         },
         {
-          "slot": "hotbar.3",
-          "item": "minecraft:elytra"
-        },
-        {
-          "slot": "hotbar.4",
-          "item": "minecraft:netherite_sword",
-          "components": {
-            "minecraft:enchantments": {
-              "levels": {
-                "minecraft:sharpness": 5,
-                "minecraft:unbreaking": 3
-              }
-            }
-          }
-        },
-        {
           "slot": "hotbar.5",
-          "item": "minecraft:golden_apple",
+          "item": "minecraft:wind_charge",
           "count": 64
         },
         {
@@ -1770,20 +1770,170 @@
         },
         {
           "slot": "hotbar.7",
-          "item": "minecraft:wind_charge",
+          "item": "minecraft:golden_apple",
           "count": 64
         },
         {
           "slot": "hotbar.8",
-          "item": "minecraft:netherite_axe",
+          "item": "minecraft:splash_potion",
           "components": {
-            "minecraft:enchantments": {
-              "levels": {
-                "minecraft:sharpness": 5,
-                "minecraft:unbreaking": 3
-              }
+            "minecraft:potion_contents": {
+              "potion": "minecraft:strong_healing"
             }
           }
+        },
+        {
+          "slot": "inventory.0",
+          "item": "minecraft:ender_pearl",
+          "count": 16
+        },
+        {
+          "slot": "inventory.1",
+          "item": "minecraft:ender_pearl",
+          "count": 16
+        },
+        {
+          "slot": "inventory.2",
+          "item": "minecraft:golden_apple",
+          "count": 64
+        },
+        {
+          "slot": "inventory.3",
+          "item": "minecraft:wind_charge",
+          "count": 64
+        },
+        {
+          "slot": "inventory.4",
+          "item": "minecraft:firework_rocket",
+          "count": 64,
+          "components": {
+            "minecraft:fireworks": {
+              "flight_duration": 3
+            }
+          }
+        },
+        {
+          "slot": "inventory.5",
+          "item": "minecraft:totem_of_undying"
+        },
+        {
+          "slot": "inventory.6",
+          "item": "minecraft:totem_of_undying"
+        },
+        {
+          "slot": "inventory.7",
+          "item": "minecraft:totem_of_undying"
+        },
+        {
+          "slot": "inventory.8",
+          "item": "minecraft:totem_of_undying"
+        },
+        {
+          "slot": "inventory.9",
+          "item": "minecraft:splash_potion",
+          "components": {
+            "minecraft:potion_contents": {
+              "potion": "minecraft:strong_healing"
+            }
+          }
+        },
+        {
+          "slot": "inventory.10",
+          "item": "minecraft:splash_potion",
+          "components": {
+            "minecraft:potion_contents": {
+              "potion": "minecraft:strong_healing"
+            }
+          }
+        },
+        {
+          "slot": "inventory.11",
+          "item": "minecraft:splash_potion",
+          "components": {
+            "minecraft:potion_contents": {
+              "potion": "minecraft:strong_healing"
+            }
+          }
+        },
+        {
+          "slot": "inventory.12",
+          "item": "minecraft:splash_potion",
+          "components": {
+            "minecraft:potion_contents": {
+              "potion": "minecraft:strong_healing"
+            }
+          }
+        },
+        {
+          "slot": "inventory.13",
+          "item": "minecraft:splash_potion",
+          "components": {
+            "minecraft:potion_contents": {
+              "potion": "minecraft:strong_healing"
+            }
+          }
+        },
+        {
+          "slot": "inventory.14",
+          "item": "minecraft:splash_potion",
+          "components": {
+            "minecraft:potion_contents": {
+              "potion": "minecraft:strong_healing"
+            }
+          }
+        },
+        {
+          "slot": "inventory.15",
+          "item": "minecraft:splash_potion",
+          "components": {
+            "minecraft:potion_contents": {
+              "potion": "minecraft:strong_swiftness"
+            }
+          }
+        },
+        {
+          "slot": "inventory.16",
+          "item": "minecraft:splash_potion",
+          "components": {
+            "minecraft:potion_contents": {
+              "potion": "minecraft:strong_swiftness"
+            }
+          }
+        },
+        {
+          "slot": "inventory.17",
+          "item": "minecraft:splash_potion",
+          "components": {
+            "minecraft:potion_contents": {
+              "potion": "minecraft:strong_swiftness"
+            }
+          }
+        },
+        {
+          "slot": "inventory.18",
+          "item": "minecraft:splash_potion",
+          "components": {
+            "minecraft:potion_contents": {
+              "potion": "minecraft:strong_strength"
+            }
+          }
+        },
+        {
+          "slot": "inventory.19",
+          "item": "minecraft:splash_potion",
+          "components": {
+            "minecraft:potion_contents": {
+              "potion": "minecraft:strong_strength"
+            }
+          }
+        },
+        {
+          "slot": "inventory.20",
+          "item": "minecraft:water_bucket"
+        },
+        {
+          "slot": "offhand",
+          "item": "minecraft:totem_of_undying"
         },
         {
           "slot": "feet",
@@ -1791,8 +1941,9 @@
           "components": {
             "minecraft:enchantments": {
               "levels": {
+                "minecraft:protection": 4,
                 "minecraft:feather_falling": 4,
-                "minecraft:protection": 4
+                "minecraft:unbreaking": 3
               }
             }
           }
@@ -1803,7 +1954,8 @@
           "components": {
             "minecraft:enchantments": {
               "levels": {
-                "minecraft:protection": 4
+                "minecraft:protection": 4,
+                "minecraft:unbreaking": 3
               }
             }
           }
@@ -1814,7 +1966,8 @@
           "components": {
             "minecraft:enchantments": {
               "levels": {
-                "minecraft:protection": 4
+                "minecraft:protection": 4,
+                "minecraft:unbreaking": 3
               }
             }
           }
@@ -1825,14 +1978,11 @@
           "components": {
             "minecraft:enchantments": {
               "levels": {
-                "minecraft:protection": 4
+                "minecraft:protection": 4,
+                "minecraft:unbreaking": 3
               }
             }
           }
-        },
-        {
-          "slot": "offhand",
-          "item": "minecraft:totem_of_undying"
         }
       ]
     },

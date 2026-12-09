@@ -21,6 +21,8 @@ import net.minecraft.registry.RegistryKey;
 import net.minecraft.registry.RegistryKeys;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.entity.ExperienceOrbEntity;
+import net.minecraft.entity.ItemEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
@@ -177,6 +179,7 @@ public final class PracticeSession {
             world.getWorldBorder().setSize(arena.border_radius * 2.0);
         }
         player.teleport(world, spawn.x, spawn.y, spawn.z, 0.0f, 0.0f);
+        clearArenaDrops(world, spawn);
         KitApplier.apply(player, kit);
 
         PracticeSession session = new PracticeSession(
@@ -625,6 +628,18 @@ public final class PracticeSession {
     }
 
     // ── Cleanup ────────────────────────────────────────────────────────
+
+    /** Removes loot and orbs dropped by earlier matches so the field starts clean. */
+    private static void clearArenaDrops(ServerWorld world, Vec3d center) {
+        Box area = new Box(center.x - 96.0, world.getBottomY(), center.z - 96.0,
+                center.x + 96.0, world.getTopY(), center.z + 96.0);
+        for (ItemEntity item : world.getEntitiesByClass(ItemEntity.class, area, e -> true)) {
+            item.discard();
+        }
+        for (ExperienceOrbEntity orb : world.getEntitiesByClass(ExperienceOrbEntity.class, area, e -> true)) {
+            orb.discard();
+        }
+    }
 
     private void removeMatchBots(MinecraftServer server) {
         if (usingFallbackMobs) {

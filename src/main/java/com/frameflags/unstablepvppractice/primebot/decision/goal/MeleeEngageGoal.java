@@ -31,6 +31,14 @@ public final class MeleeEngageGoal implements TacticalGoal {
     public static final double UNSEEN_FACTOR = 0.35;
     /** Unseen targets beyond this distance are ignored. */
     public static final double UNSEEN_MAX_DISTANCE = 8.0;
+    /**
+     * Point-blank targets count as fully aware even when the visibility
+     * raycast fails: at this range the opponent is touching the bot (the ray
+     * can start inside their hitbox or hit the bot's own box), and recorded
+     * fights showed PURSUIT outscoring MELEE at 1-2 blocks, so bots walked
+     * instead of swinging.
+     */
+    public static final double POINT_BLANK_DISTANCE = 2.5;
     /** Multiplier while the target is actively blocking. */
     public static final double BLOCKING_FACTOR = 0.35;
     /** Target missing-health fraction where the finish boost starts. */
@@ -51,7 +59,7 @@ public final class MeleeEngageGoal implements TacticalGoal {
         GoalContext.TargetFacts target = context.target();
 
         double proximity = UtilityCurve.inverseRamp(target.distance(), RANGE_FULL, RANGE_ZERO);
-        double awareness = target.visible()
+        double awareness = target.visible() || target.distance() <= POINT_BLANK_DISTANCE
             ? 1.0
             : (target.distance() <= UNSEEN_MAX_DISTANCE ? UNSEEN_FACTOR : 0.0);
         double blocking = target.blocking() ? BLOCKING_FACTOR : 1.0;

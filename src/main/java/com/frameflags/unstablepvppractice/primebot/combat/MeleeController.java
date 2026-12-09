@@ -50,6 +50,12 @@ import net.minecraft.util.math.Vec3d;
  */
 public final class MeleeController {
 
+    /** Distance inside which the aim uses the fast close-quarter turn. */
+    private static final double CLOSE_AIM_RANGE = 3.5;
+    /** Fast but still finite: a human flick, not an instant snap. */
+    private static final RotationConstraints CLOSE_TURN =
+            new RotationConstraints(35.0f, 35.0f);
+
     private final WTapLatch latch = new WTapLatch();
     private final MeleeHumanizer humanizer;
     private final BcAttackGate bcGate;
@@ -292,10 +298,17 @@ public final class MeleeController {
                 aimYaw = actuator.getRotation().getYaw();
                 aimPitch = actuator.getRotation().getPitch();
             }
+            // A target inside swing range orbits faster than a walking turn:
+            // recorded practice fights showed in-reach aim valid only 5-25% of
+            // ticks against a jumping opponent, so the bots approached and
+            // never swung. Close quarters get a fast flick, not a snap.
+            RotationConstraints limits = distance <= CLOSE_AIM_RANGE
+                    ? CLOSE_TURN
+                    : RotationConstraints.HUMAN_DEFAULT;
             aimYaw = RotationMath.stepAngle(aimYaw, trueRotation.yaw(),
-                    RotationConstraints.HUMAN_DEFAULT.maxYawSpeed());
+                    limits.maxYawSpeed());
             aimPitch = RotationMath.stepPitch(aimPitch, trueRotation.pitch(),
-                    RotationConstraints.HUMAN_DEFAULT.maxPitchSpeed());
+                    limits.maxPitchSpeed());
             // Tremor is hand noise on top of the gross turn. Stepping toward the
             // jittered angle instead low-passed the aim error away: a 10 degree
             // novice filtered down to a degree or two and never missed.

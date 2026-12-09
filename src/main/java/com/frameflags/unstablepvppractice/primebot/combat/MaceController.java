@@ -47,6 +47,12 @@ import java.util.SplittableRandom;
 public final class MaceController {
 
     private static final int MAX_TRACE_LINES = 160;
+    /** Damage taken inside this window counts as being under fire. */
+    private static final long DAMAGE_WINDOW_TICKS = 60L;
+    /** Abort a dive below this health fraction while under fire. */
+    private static final float ABORT_HEALTH_FRACTION = 0.6f;
+    /** Backoff after an aborted dive so the solver cannot re-commit at once. */
+    private static final int ABORT_COOLDOWN_TICKS = 80;
 
     private final MaceDifficulty difficulty;
     private final SplittableRandom random;
@@ -55,6 +61,9 @@ public final class MaceController {
     private MacePhase phase = MacePhase.IDLE;
     private int phaseTicks;
     private int cooldownTicks;
+    private int lastHurtTime;
+    private long lastDamageTick = -1L;
+    private long maceAborts;
     private int travelGroundTicks;
     private int elytraHomeSlot = -1;
     private boolean attackQueuedThisPhase;
@@ -168,6 +177,24 @@ public final class MaceController {
         if (winner == GoalType.EMERGENCY_SURVIVAL) {
             // Defense owns the clutch; a dive would fight its inputs.
             release(actuator);
+            return;
+        }
+
+        long now = self.getEntityWorld().getTime();
+        if (self.hurtTime > lastHurtTime) {
+            lastDamageTick = now;
+        }
+        lastHurtTime = self.hurtTime;
+        // Taking hits mid-dive is the one moment the opener must yield: abort
+        // the dive (keeping flight - the elytra is never stripped in the air)
+        // and back off so the solver cannot re-commit next tick. The
+        // chestplate returns through the equipment pass once grounded.
+        if (phase == MacePhase.DIVING && lastDamageTick >= 0
+                && now - lastDamageTick <= DAMAGE_WINDOW_TICKS
+                && self.getHealth() <= self.getMaxHealth() * ABORT_HEALTH_FRACTION) {
+            release(actuator);
+            cooldownTicks = ABORT_COOLDOWN_TICKS;
+            maceAborts++;
             return;
         }
 

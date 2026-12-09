@@ -32,6 +32,8 @@ package com.frameflags.unstablepvppractice.primebot.combat;
  * @param onGround              own feet are on solid ground
  * @param gliding               own glider is deployed (engine truth)
  * @param fallDistance          own fall distance this tick
+ * @param attackCooldown        vanilla attack charge 0..1 (1 = fully charged)
+ * @param slowFalling           Slow Falling is active; vanilla refuses smash attacks under it
  * @param groundTicks           consecutive grounded ticks in the current phase
  * @param hasMace               a smash-capable item is tracked
  * @param maceSlot              inventory slot holding the mace (0-8 hotbar, 9-35 backpack), or -1
@@ -69,6 +71,8 @@ public record MaceFacts(
     boolean onGround,
     boolean gliding,
     double fallDistance,
+    float attackCooldown,
+    boolean slowFalling,
     int groundTicks,
     boolean hasMace,
     int maceSlot,

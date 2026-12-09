@@ -2,6 +2,7 @@ package com.frameflags.unstablepvppractice;
 
 import com.frameflags.unstablepvppractice.primebot.recording.CombatSample;
 import com.frameflags.unstablepvppractice.primebot.recording.DamageState;
+import com.frameflags.unstablepvppractice.primebot.recording.EffectState;
 import com.frameflags.unstablepvppractice.primebot.recording.OpponentState;
 import com.frameflags.unstablepvppractice.primebot.recording.Recording;
 import com.frameflags.unstablepvppractice.primebot.recording.SelfState;
@@ -55,9 +56,15 @@ public final class FightFrames {
                         self.gliding(),
                         self.usingItem(),
                         self.heldItem(),
+                        self.selectedSlot(),
+                        self.airTicks(),
+                        effects(self.effects()),
                         opponentPresent ? opponent.distance() : -1.0,
                         opponentPresent ? opponent.yawError() : 0.0f,
                         opponentPresent ? opponent.pitchError() : 0.0f,
+                        opponentPresent ? opponent.health() : 0.0f,
+                        opponentPresent && opponent.blocking(),
+                        opponentPresent ? opponent.regenTicks() : 0,
                         dealt,
                         taken,
                         blocked));
@@ -78,5 +85,20 @@ public final class FightFrames {
             }
         }
         return pieces;
+    }
+
+    /** Active effect ids in recorder order (already sorted by id), comma-joined. */
+    private static String effects(List<EffectState> effects) {
+        if (effects == null || effects.isEmpty()) {
+            return "";
+        }
+        StringBuilder joined = new StringBuilder();
+        for (EffectState effect : effects) {
+            if (joined.length() > 0) {
+                joined.append(',');
+            }
+            joined.append(effect.id());
+        }
+        return joined.toString();
     }
 }

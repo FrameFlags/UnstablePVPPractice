@@ -73,6 +73,19 @@ public final class MaceSolver {
      * 1.5-block mace floor and the reach gate.
      */
     public static final int SMASH_HOLD_TICKS = 12;
+    /**
+     * Hard ceiling on the smash hold. After {@link #SMASH_HOLD_TICKS} the
+     * phase only continues while a known gate (charge or hurt window) is
+     * expected to clear shortly; this bound stops a loiter when it never does.
+     */
+    public static final int SMASH_MAX_HOLD = 30;
+    /**
+     * Attack charge required before the smash swing. The mace attack speed is
+     * 0.6 (about 33 ticks to full charge); swinging early scales the base
+     * damage down. The smash bonus itself does not wait for the charge, so the
+     * gate is what makes the dive worth its fall distance.
+     */
+    public static final float SMASH_MIN_CHARGE = 0.99f;
     /** Recovery gives up and lands after this many ticks. */
     public static final int RECOVERY_TIMEOUT = 40;
     /** Extra climb aim above the bot, in blocks. */
@@ -476,20 +489,35 @@ public final class MaceSolver {
         // A swing into the target's hurt window is discarded by vanilla, and
         // this phase only queues one attack. Waiting a few ticks can still
         // land before the hold expires; swinging early cannot.
+        boolean windowOpen = DamageWindowSolver.windowOpen(f.targetRegenTicks());
+        boolean charged = f.attackCooldown() >= SMASH_MIN_CHARGE;
         if (!f.onGround()
                 && !f.gliding()
+                && !f.slowFalling()
                 && f.fallDistance() >= MIN_FALL
                 && f.targetReach() <= SMASH_ATTACK_RANGE
-                && DamageWindowSolver.windowOpen(f.targetRegenTicks())) {
+                && charged
+                && windowOpen) {
             plan.attack();
         }
 
         if (ticks >= SMASH_HOLD_TICKS) {
+            // Hold on only while a known gate can still clear: the charge is
+            // filling or the hurt window is closing. A failed reach/fall gate
+            // is not fixed by waiting.
+            boolean worthHolding = !f.onGround()
+                    && !f.gliding()
+                    && !f.slowFalling()
+                    && f.fallDistance() >= MIN_FALL
+                    && f.targetReach() <= SMASH_ATTACK_RANGE
+                    && (!charged || !windowOpen);
             if (f.onGround()) {
                 return MacePlan.builder(MacePhase.RECHAINING)
                         .cooldown(recoveryCooldown(f, tier)).build();
             }
-            return recovery(f, ticks, tier);
+            if (!worthHolding || ticks >= SMASH_MAX_HOLD) {
+                return recovery(f, ticks, tier);
+            }
         }
         return plan.build();
     }

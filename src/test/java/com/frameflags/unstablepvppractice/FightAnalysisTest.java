@@ -18,7 +18,8 @@ class FightAnalysisTest {
     private static FightFrame frame(int tick, String name, float health, boolean attack,
                                     boolean use, String held, float dealt) {
         return new FightFrame(tick, name, health, 0.0f, 20, 4, 1.0f, attack, use, false,
-                true, false, false, held, 2.0, 0.0f, 0.0f, dealt, 0.0f, false);
+                true, false, false, held, 0, 0, "", 2.0, 0.0f, 0.0f,
+                20.0f, false, 0, dealt, 0.0f, false);
     }
 
     private static Map<String, List<FightFrame>> sampleFight() {

@@ -88,19 +88,24 @@ public final class PearlController {
                 || inventory == null || decision == null || actuator == null) {
             return;
         }
-        if (maceEngaged || !self.isOnGround() || self.checkFallFlying()) {
+        if (maceEngaged) {
             return;
         }
         ActionIntent intent = decision.isEmpty() ? ActionIntent.IDLE : decision.plan().intent();
         if (intent == ActionIntent.ESCAPE_TELEPORT) {
+            // Escape pearls are allowed airborne and gliding: throwing a pearl
+            // is an ordinary item use in vanilla, and tickEscape validates the
+            // landing column before throwing. The old grounded gate is why
+            // recorded fights never escaped while gliding.
             tickEscape(self, state, inventory, selfTeam, actuator);
             return;
         }
         // Tactical retreat, independent of the winning goal: a low-health bot
-        // that is being hit, or one about to be landed on from above, resets
-        // the fight with a pearl and heals up. The landing damage makes this
-        // unsafe at or below PEARL_MIN_HEALTH, and the cooldown bounds it.
-        if (self.isOnGround() && cooldownTicks <= 0
+        // that is being hit, one about to be landed on from above, or one with
+        // a projectile on a collision course resets the fight with a pearl and
+        // heals up. The landing damage makes this unsafe at or below
+        // PEARL_MIN_HEALTH, and the cooldown bounds it.
+        if (cooldownTicks <= 0
                 && self.getHealth() > PEARL_MIN_HEALTH) {
             PlayerObservation threat = GoalContextFactory.selectHostileTarget(state, selfTeam);
             if (threat != null) {
@@ -119,11 +124,20 @@ public final class PearlController {
                         threatEntity.getVelocity().x,
                         threatEntity.getVelocity().y,
                         threatEntity.getVelocity().z);
-                if (hurtRetreat || incomingDive) {
+                // The projectile sensor already predicts closest approach;
+                // this is the first consumer that turns that prediction into
+                // an escape instead of a severity number.
+                boolean incomingProjectile = state.hasIncomingProjectiles();
+                if (hurtRetreat || incomingDive || incomingProjectile) {
                     tickEscape(self, state, inventory, selfTeam, actuator);
                     return;
                 }
             }
+        }
+        // The offensive pearl is a distance reset during a chase; it stays
+        // grounded so the destination is a real landing, not a mid-air guess.
+        if (!self.isOnGround() || self.checkFallFlying()) {
+            return;
         }
         GoalType winner = decision.isEmpty() ? GoalType.IDLE : decision.winner();
         if ((winner != GoalType.MACE_DIVE && winner != GoalType.PURSUIT) || cooldownTicks > 0) {

@@ -99,6 +99,49 @@ public final class EquipmentSolver {
     }
 
     /**
+     * True when the selected hotbar cell holds nothing.
+     *
+     * <p>An empty selected cell is never a legitimate resting state: every
+     * attack, use and block reads the selected item. A controller that stages
+     * an item (pearl, wind charge, potion, food) and drains the stack can leave
+     * the hand empty, and recorded fights showed 731-1508 empty-slot ticks per
+     * match, so the equip pass checks this every tick.
+     */
+    public static boolean selectedSlotEmpty(InventorySnapshot inventory) {
+        if (inventory == null) {
+            return false;
+        }
+        List<ItemDescriptor> main = inventory.mainInventory();
+        int selected = inventory.selectedHotbarSlot();
+        return selected >= 0 && selected < main.size() && main.get(selected).empty();
+    }
+
+    /**
+     * Context fallback for an empty selected cell, or {@code -1}.
+     *
+     * <p>Preference order: the best strike weapon (hotbar or backpack; the
+     * caller stages a backpack one), then any non-empty hotbar item so the bot
+     * can at least block, eat or throw. Returns the selected cell's own index
+     * never: an empty cell is not a fallback.
+     */
+    public static int fallbackSlot(InventorySnapshot inventory) {
+        if (inventory == null) {
+            return -1;
+        }
+        int strike = bestStrikeSlot(inventory);
+        if (strike >= 0) {
+            return strike;
+        }
+        List<ItemDescriptor> main = inventory.mainInventory();
+        for (int slot = 0; slot < 9 && slot < main.size(); slot++) {
+            if (!main.get(slot).empty()) {
+                return slot;
+            }
+        }
+        return -1;
+    }
+
+    /**
      * Main-inventory slot this goal wants in hand, or {@code -1} when another
      * controller owns the choice.
      *

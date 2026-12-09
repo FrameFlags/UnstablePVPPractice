@@ -28,7 +28,17 @@ public final class EquipmentController {
     private long armorSwaps;
     private int repairCooldown;
     private long repairs;
+    private long emptyHandRecoveries;
+    private int emptySelectedTicks;
     private EquipmentPlan lastPlan = EquipmentPlan.NONE;
+
+    /**
+     * How long an empty selected cell may stay empty while another controller
+     * owns the mainhand before the guard takes the hand back. A staged action
+     * (pearl throw, potion, bite) is one or two ticks; ten is already generous
+     * and still far below the recorded 731-1508 empty ticks.
+     */
+    public static final int EMPTY_HAND_RECOVERY_TICKS = 10;
 
     /**
      * Executes the equip pass for one bot for this tick.
@@ -66,6 +76,26 @@ public final class EquipmentController {
         // still wearing its dive elytra puts the chestplate back on.
         boolean keepUtilityWear = self.checkFallFlying() || maceEngaged;
         EquipmentPlan plan = EquipmentSolver.solve(inventory, winner, mainhandLocked, keepUtilityWear);
+
+        // Empty-hand guard (E1): an empty selected cell is never acceptable
+        // while something usable exists. Recovery is bounded even while
+        // another controller owns the mainhand: after EMPTY_HAND_RECOVERY_TICKS
+        // the owner is demonstrably not using it (recorded fights held an
+        // empty cell for 731-1508 ticks).
+        if (EquipmentSolver.selectedSlotEmpty(inventory)) {
+            emptySelectedTicks++;
+        } else {
+            emptySelectedTicks = 0;
+        }
+        if (!plan.selectsMainhand()
+                && EquipmentSolver.selectedSlotEmpty(inventory)
+                && (!mainhandLocked || emptySelectedTicks >= EMPTY_HAND_RECOVERY_TICKS)) {
+            int fallback = EquipmentSolver.fallbackSlot(inventory);
+            if (fallback >= 0) {
+                plan = new EquipmentPlan(fallback, plan.armorSlot(), plan.armorSource());
+                emptyHandRecoveries++;
+            }
+        }
         lastPlan = plan;
 
         if (plan.selectsMainhand()) {
@@ -104,6 +134,8 @@ public final class EquipmentController {
         armorSwaps = 0;
         repairCooldown = 0;
         repairs = 0;
+        emptyHandRecoveries = 0;
+        emptySelectedTicks = 0;
         lastPlan = EquipmentPlan.NONE;
     }
 
@@ -120,6 +152,11 @@ public final class EquipmentController {
     /** XP-bottle throws performed since the last reset. */
     public long getRepairs() {
         return repairs;
+    }
+
+    /** Times the empty-hand guard took the hand back since the last reset. */
+    public long getEmptyHandRecoveries() {
+        return emptyHandRecoveries;
     }
 
     /** Plan produced by the last pass, for diagnostics. */

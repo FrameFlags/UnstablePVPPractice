@@ -1,6 +1,8 @@
 package com.frameflags.unstablepvppractice.primebot.perception.sensor;
 
+import net.minecraft.entity.projectile.PersistentProjectileEntity;
 import net.minecraft.entity.projectile.ProjectileEntity;
+import net.minecraft.entity.projectile.thrown.ThrownEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.Box;
@@ -100,49 +102,89 @@ public final class ProjectileSensor {
             Integer ownerId = proj.getOwner() != null ? proj.getOwner().getId() : null;
             String typeName = proj.getType().getUntranslatedName();
 
-            // Intercept trajectory calculation (Closest Point of Approach)
-            Vec3d r = pPos.subtract(botCenter);
-            double velSq = pVel.lengthSquared();
-
-            boolean incoming = false;
-            double etaTicks = -1.0;
-            Vec3d predictedImpact = null;
-            double threatSeverity = 0.0;
-
-            if (velSq > 1e-4) {
-                // t_cpa = - (r . v) / (v . v) where r = pPos - botCenter
-                double tCpa = -r.dotProduct(pVel) / velSq;
-
-                if (tCpa > 0.0 && tCpa <= 40.0) { // Will reach CPA in next 2 seconds
-                    Vec3d cpaPos = pPos.add(pVel.multiply(tCpa));
-                    double cpaDistance = cpaPos.distanceTo(botCenter);
-
-                    if (cpaDistance <= COLLISION_RADIUS_THRESHOLD) {
-                        incoming = true;
-                        etaTicks = tCpa;
-                        predictedImpact = cpaPos;
-
-                        double proxFactor = 1.0 - (cpaDistance / COLLISION_RADIUS_THRESHOLD);
-                        double timeFactor = 1.0 - (tCpa / 40.0);
-                        threatSeverity = Math.max(0.2, proxFactor * 0.6 + timeFactor * 0.4);
-                    }
-                }
-            }
+            // Forward simulation instead of a straight-line CPA: arrows and
+            // throwables fall, so the linear closest approach underestimates
+            // the threat of a lobbed shot and overestimates a flat one. One
+            // tick integrator, same constants as vanilla air physics.
+            Approach approach = simulateApproach(botCenter, pPos, pVel, gravityOf(proj));
 
             ProjectileObservation obs = new ProjectileObservation(
                 base,
                 typeName,
                 ownerId,
                 speed > 1e-4 ? pVel.multiply(1.0 / speed) : Vec3d.ZERO,
-                predictedImpact,
-                etaTicks,
-                incoming,
-                threatSeverity
+                approach.impactPos(),
+                approach.etaTicks(),
+                approach.incoming(),
+                approach.severity()
             );
 
             observations.add(obs);
         }
 
         return List.copyOf(observations);
+    }
+
+    /** One predicted intercept: closest approach over the next 40 ticks. */
+    private record Approach(boolean incoming, double etaTicks, Vec3d impactPos, double severity) {
+        static final Approach NONE = new Approach(false, -1.0, null, 0.0);
+    }
+
+    /** Vanilla air drag for projectiles (arrows and throwables both use 0.99). */
+    private static final double AIR_DRAG = 0.99;
+    /** Prediction horizon, two seconds. */
+    private static final int HORIZON_TICKS = 40;
+
+    /**
+     * Vanilla-ish gravity per projectile family: persistent projectiles
+     * (arrows, tridents) fall 0.05 per tick, throwables (pearls, potions,
+     * snowballs, eggs) 0.03, and wind charges or fireworks fly straight.
+     */
+    private static double gravityOf(ProjectileEntity proj) {
+        if (proj instanceof PersistentProjectileEntity) {
+            return 0.05;
+        }
+        if (proj instanceof ThrownEntity) {
+            return 0.03;
+        }
+        return 0.0;
+    }
+
+    /**
+     * Integrates the projectile forward one tick at a time and returns the
+     * closest approach to the bot centre. This is the same "simulate the
+     * future path, then judge it" idea Meteor's ArrowDodge uses, implemented
+     * here on our own physics constants.
+     */
+    private static Approach simulateApproach(Vec3d botCenter, Vec3d startPos,
+                                             Vec3d startVel, double gravity) {
+        if (startVel.lengthSquared() <= 1e-4) {
+            return Approach.NONE;
+        }
+        Vec3d pos = startPos;
+        Vec3d vel = startVel;
+        double bestDistance = Double.MAX_VALUE;
+        double bestTick = -1.0;
+        Vec3d bestPos = null;
+        for (int tick = 1; tick <= HORIZON_TICKS; tick++) {
+            vel = vel.add(0.0, -gravity, 0.0).multiply(AIR_DRAG);
+            pos = pos.add(vel);
+            double distance = pos.distanceTo(botCenter);
+            if (distance < bestDistance) {
+                bestDistance = distance;
+                bestTick = tick;
+                bestPos = pos;
+            }
+            if (pos.y < botCenter.y - 4.0) {
+                break; // already past the bot vertically
+            }
+        }
+        if (bestTick < 0.0 || bestPos == null || bestDistance > COLLISION_RADIUS_THRESHOLD) {
+            return Approach.NONE;
+        }
+        double proxFactor = 1.0 - (bestDistance / COLLISION_RADIUS_THRESHOLD);
+        double timeFactor = 1.0 - (bestTick / HORIZON_TICKS);
+        double severity = Math.max(0.2, proxFactor * 0.6 + timeFactor * 0.4);
+        return new Approach(true, bestTick, bestPos, severity);
     }
 }

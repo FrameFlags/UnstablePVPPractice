@@ -20,6 +20,7 @@ import net.minecraft.enchantment.Enchantments;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.item.ItemStack;
 import net.minecraft.registry.RegistryKey;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -45,6 +46,9 @@ import java.util.SplittableRandom;
  * would abort the dive halfway down.
  */
 public final class MaceController {
+
+    private static final org.slf4j.Logger LOGGER =
+            org.slf4j.LoggerFactory.getLogger("PrimeBot/Mace");
 
     private static final int MAX_TRACE_LINES = 160;
     /** Damage taken inside this window counts as being under fire. */
@@ -85,6 +89,20 @@ public final class MaceController {
     private long aimJitterTicks;
     private String lastTargetName = "";
     private MacePlan lastPlan = MacePlan.IDLE;
+
+    // Per-smash-episode gate counts. Classified in the same order as the
+    // solver's attack gates and logged when the phase leaves SMASHING, so a
+    // failed dive says WHY it failed instead of only how long it lasted.
+    private int smashGateTicks;
+    private int smashGateGround;
+    private int smashGateGliding;
+    private int smashGateFall;
+    private int smashGateReach;
+    private int smashGateSlow;
+    private int smashGateCooldown;
+    private int smashGateWindow;
+    private int smashGateOther;
+    private int smashGateIssued;
 
     /** Perfect execution; existing tests and the {@code default} profile use this. */
     public MaceController() {
@@ -257,6 +275,8 @@ public final class MaceController {
                 self.getX(), self.getY(), self.getZ(), self.getEyeY(),
                 self.getYaw(), self.getVelocity().y,
                 self.isOnGround(), self.checkFallFlying(), self.fallDistance,
+                self.getAttackCooldownProgress(0.0f),
+                self.hasStatusEffect(StatusEffects.SLOW_FALLING),
                 travelGroundTicks,
                 maceSlot >= 0, maceSlot,
                 hasElytra, elytraSlot, elytraEquipped,
@@ -286,6 +306,9 @@ public final class MaceController {
         applyActions(self, target, targetValid, maceSlot, fireworkSlot, windSlot,
                  pearlSlot,
                 elytraSlot, actuator, plan);
+        if (phase == MacePhase.SMASHING) {
+            countSmashGates(facts, plan);
+        }
         recordTrace(facts, plan);
 
         transition(plan);
@@ -418,6 +441,9 @@ public final class MaceController {
         }
 
         MacePhase previous = phase;
+        if (previous == MacePhase.SMASHING && next != MacePhase.SMASHING) {
+            logSmashSummary();
+        }
         if (next == MacePhase.RECOVERY) {
             recoveries++;
         }
@@ -467,12 +493,13 @@ public final class MaceController {
         if (plan.unequipElytra()) actions.append('U');
         if (actions.isEmpty()) actions.append('-');
         trace.addLast(String.format(
-                "ph=%s t=%d cd=%d dist=%.2f h=%.2f gnd=%d glide=%d fall=%.2f"
+                "ph=%s t=%d cd=%d dist=%.2f h=%.2f gnd=%d glide=%d fall=%.2f chg=%.2f sf=%d"
                         + " ely=%d eq=%d fw=%d wc=%d prl=%d mace=%d trv=%d rgn=%d rch=%.2f"
                         + " aim=%d fwd=%d atk=%d act=%s next=%s",
                 phase, phaseTicks, cooldownTicks, facts.targetDistance(),
                 facts.heightAboveTarget(), facts.onGround() ? 1 : 0,
                 facts.gliding() ? 1 : 0, facts.fallDistance(),
+                facts.attackCooldown(), facts.slowFalling() ? 1 : 0,
                 facts.hasElytra() ? 1 : 0, facts.elytraEquipped() ? 1 : 0,
                 facts.hasFirework() ? 1 : 0, facts.hasWindCharge() ? 1 : 0,
                 facts.hasPearl() ? 1 : 0,
@@ -483,6 +510,56 @@ public final class MaceController {
         while (trace.size() > MAX_TRACE_LINES) {
             trace.removeFirst();
         }
+    }
+
+    /**
+     * Classifies one SMASHING tick against the solver's attack gates, in the
+     * same order the solver checks them, so the summary attributes every tick
+     * to the first gate that failed.
+     */
+    private void countSmashGates(MaceFacts facts, MacePlan plan) {
+        smashGateTicks++;
+        if (facts.onGround()) {
+            smashGateGround++;
+        } else if (facts.gliding()) {
+            smashGateGliding++;
+        } else if (facts.fallDistance() < MaceSolver.MIN_FALL) {
+            smashGateFall++;
+        } else if (facts.targetReach() > MaceSolver.SMASH_ATTACK_RANGE) {
+            smashGateReach++;
+        } else if (facts.slowFalling()) {
+            smashGateSlow++;
+        } else if (facts.attackCooldown() < MaceSolver.SMASH_MIN_CHARGE) {
+            smashGateCooldown++;
+        } else if (!DamageWindowSolver.windowOpen(facts.targetRegenTicks())) {
+            smashGateWindow++;
+        } else if (plan.attack()) {
+            smashGateIssued++;
+        } else {
+            smashGateOther++;
+        }
+    }
+
+    /** Logs the gate histogram of the dive that just ended and resets it. */
+    private void logSmashSummary() {
+        if (smashGateTicks > 0) {
+            LOGGER.info("[PrimeBot] smash dive: ticks={} gnd={} glide={} fall={}"
+                            + " reach={} slow={} charge={} window={} other={} issued={}",
+                    smashGateTicks, smashGateGround, smashGateGliding,
+                    smashGateFall, smashGateReach, smashGateSlow,
+                    smashGateCooldown, smashGateWindow, smashGateOther,
+                    smashGateIssued);
+        }
+        smashGateTicks = 0;
+        smashGateGround = 0;
+        smashGateGliding = 0;
+        smashGateFall = 0;
+        smashGateReach = 0;
+        smashGateSlow = 0;
+        smashGateCooldown = 0;
+        smashGateWindow = 0;
+        smashGateOther = 0;
+        smashGateIssued = 0;
     }
 
     private void release(PrimeBotActuator actuator) {

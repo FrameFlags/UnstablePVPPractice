@@ -77,6 +77,14 @@ public final class MaceSolver {
     public static final int RECOVERY_TIMEOUT = 40;
     /** Extra climb aim above the bot, in blocks. */
     private static final double CLIMB_AIM_RISE = 20.0;
+    /** Target must be this much higher before the pearl-up opener is worth it. */
+    private static final double PEARL_UP_MIN_RISE = 5.0;
+    /** Horizontal range of the pearl-up opener. */
+    private static final double PEARL_UP_RANGE = 12.0;
+    /** Aim point, in blocks above the bot, for the straight-up pearl. */
+    private static final double PEARL_UP_AIM_RISE = 30.0;
+    /** One-shot backoff so the opener cannot drain the pearl stack. */
+    private static final int PEARL_UP_COOLDOWN = 60;
     /** Recovery rocket fires when this close to the target's altitude. */
     private static final double RECOVERY_ROCKET_HEIGHT = 6.0;
     /** Horizontal look-ahead used for the recovery glide. */
@@ -178,6 +186,24 @@ public final class MaceSolver {
                 && horizontal >= BAND_MIN
                 && horizontal <= ELYTRA_TRIGGER_RANGE) {
             return atTarget(f, MacePhase.EQUIPPING).build();
+        }
+
+        // Height opener when the target is above and both items are carried:
+        // pearl straight up, then a wind charge along the same aim. The pearl
+        // is caught on the way up and puts the bot above the target. One-shot:
+        // the cooldown keeps it from burning the whole pearl stack.
+        if (f.onGround()
+                && f.hasPearl() && f.pearlSlot() >= 0
+                && f.hasWindCharge() && f.windChargeSlot() >= 0
+                && f.targetValid()
+                && f.targetY() > f.selfY() + PEARL_UP_MIN_RISE
+                && horizontal <= PEARL_UP_RANGE) {
+            return MacePlan.builder(MacePhase.IDLE)
+                    .pearl()
+                    .windCharge()
+                    .aim(f.selfX(), f.selfY() + PEARL_UP_AIM_RISE, f.selfZ())
+                    .cooldown(PEARL_UP_COOLDOWN)
+                    .build();
         }
 
         if (f.onGround()

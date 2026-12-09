@@ -24,7 +24,7 @@ public final class PracticeBotTuning {
     /** Modest enough to bias the ranking without overriding situational scores. */
     private static final double SHIELD_BREAK_BONUS = 1.15;
     private static final double RANGED_BONUS = 1.15;
-    private static final double MACE_BONUS = 1.10;
+    private static final double MACE_BONUS = 1.30;
     private static final double EXPLOSIVE_BONUS = 1.15;
     private static final double SUSTAIN_BONUS = 1.10;
     private static final double MELEE_BONUS = 1.05;

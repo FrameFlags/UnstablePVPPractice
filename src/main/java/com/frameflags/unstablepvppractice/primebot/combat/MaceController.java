@@ -108,6 +108,25 @@ public final class MaceController {
     // never reaches SMASHING then says which phase ate the time instead of
     // only that no smash happened.
     private final int[] episodePhaseTicks = new int[MacePhase.values().length];
+    /** Ticks in the current episode and how many of them were a committed dive. */
+    private int episodeTotalTicks;
+    private int episodeCommitTicks;
+    /** Cruise ticks without closing distance; recorded cruises stalled for good. */
+    private int travelStallTicks;
+    private double lastTravelDistance = -1.0;
+    /** Hard rest after a failed opener so melee gets the bot back. */
+    private int restTicks;
+
+    /**
+     * A cruise that has not closed distance for this long is not traveling,
+     * it is loitering. Recorded episodes spent 610-698 ticks in TRAVELING
+     * with no dive at all while melee was suspended.
+     */
+    private static final int TRAVEL_STALL_LIMIT = 80;
+    /** Whole-episode budget without ever entering a committed dive phase. */
+    private static final int EPISODE_BUDGET_TICKS = 240;
+    /** Rest after a failed opener before the mace may claim the bot again. */
+    private static final int FAILED_EPISODE_REST = 100;
 
     /** Perfect execution; existing tests and the {@code default} profile use this. */
     public MaceController() {
@@ -184,6 +203,14 @@ public final class MaceController {
         }
 
         if (cooldownTicks > 0) cooldownTicks--;
+        // A failed opener rests: the latch would otherwise keep suspending
+        // melee while the mace retries a phase it cannot finish.
+        if (restTicks > 0) {
+            restTicks--;
+            if (phase == MacePhase.IDLE) {
+                return;
+            }
+        }
         if (handOwned) {
             return;
         }
@@ -298,6 +325,31 @@ public final class MaceController {
 
         if (phase != MacePhase.IDLE) {
             episodePhaseTicks[phase.ordinal()]++;
+            episodeTotalTicks++;
+            if (phase == MacePhase.CLIMBING || phase == MacePhase.DIVING
+                    || phase == MacePhase.UNEQUIPPING || phase == MacePhase.SMASHING) {
+                episodeCommitTicks++;
+            }
+        }
+        // Not-progressing watchdog: a cruise that stops closing distance, or an
+        // episode that never commits to a dive, must not suspend melee forever.
+        if (phase == MacePhase.TRAVELING && facts.targetValid()) {
+            double distance = facts.targetDistance();
+            if (lastTravelDistance >= 0.0 && distance < lastTravelDistance - 0.25) {
+                travelStallTicks = 0;
+            } else {
+                travelStallTicks++;
+            }
+            lastTravelDistance = distance;
+        } else {
+            lastTravelDistance = -1.0;
+            travelStallTicks = 0;
+        }
+        if (travelStallTicks > TRAVEL_STALL_LIMIT
+                || (episodeTotalTicks > EPISODE_BUDGET_TICKS && episodeCommitTicks == 0)) {
+            restTicks = FAILED_EPISODE_REST;
+            release(actuator);
+            return;
         }
 
         MacePlan plan;
@@ -453,6 +505,10 @@ public final class MaceController {
         if (previous == MacePhase.SMASHING && next != MacePhase.SMASHING) {
             logSmashSummary();
         }
+        if (next == MacePhase.IDLE && previous != MacePhase.IDLE && episodeCommitTicks == 0) {
+            // The opener ended without ever committing: rest before retrying.
+            restTicks = FAILED_EPISODE_REST;
+        }
         if ((next == MacePhase.IDLE && previous != MacePhase.IDLE)
                 || (next == MacePhase.RECHAINING
                         && previous != MacePhase.RECHAINING
@@ -596,8 +652,13 @@ public final class MaceController {
             total += n;
         }
         if (total > 0) {
-            LOGGER.info("[PrimeBot] mace episode: {} (total={})", counts, total);
+            LOGGER.info("[PrimeBot] mace episode: {} (total={} commit={})",
+                    counts, total, episodeCommitTicks);
             java.util.Arrays.fill(episodePhaseTicks, 0);
+            episodeTotalTicks = 0;
+            episodeCommitTicks = 0;
+            travelStallTicks = 0;
+            lastTravelDistance = -1.0;
         }
     }
 
@@ -695,6 +756,12 @@ public final class MaceController {
         phase = MacePhase.IDLE;
         phaseTicks = 0;
         cooldownTicks = 0;
+        restTicks = 0;
+        episodeTotalTicks = 0;
+        episodeCommitTicks = 0;
+        travelStallTicks = 0;
+        lastTravelDistance = -1.0;
+        java.util.Arrays.fill(episodePhaseTicks, 0);
         elytraHomeSlot = -1;
         attackQueuedThisPhase = false;
         rechainDecided = false;

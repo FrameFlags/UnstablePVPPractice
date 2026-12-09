@@ -21,6 +21,7 @@ import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
+import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.item.ThrowablePotionItem;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Hand;
@@ -90,6 +91,8 @@ public final class DefenseController {
     private long waterPickups;
     private long eats;
     private long splashes;
+    /** Buff splashes only matter while an opponent is close. */
+    private static final double BUFF_THREAT_RANGE = 16.0;
     private long totemSwaps;
     private float lastPredictedCharge;
     private ShieldPlan lastShieldPlan = ShieldPlan.NONE;
@@ -608,8 +611,62 @@ public final class DefenseController {
                 }
             }
             case ABORT -> actuator.clearActiveItem();
-            case NONE -> { }
+            case NONE -> tryBuffSplash(self, actuator, threatDistance);
         }
+    }
+
+    /**
+     * Tops up strength/swiftness with a splash thrown straight down at the
+     * feet when the effect is missing and a threat is near. Healing always
+     * wins the tick; this only runs when the heal plan was NONE.
+     */
+    private void tryBuffSplash(ServerPlayerEntity self, PrimeBotActuator actuator,
+                               double threatDistance) {
+        if (consumeCooldownTicks > 0 || isUsingConsumable(self)
+                || threatDistance > BUFF_THREAT_RANGE) {
+            return;
+        }
+        int slot = findBuffSplashSlot(self);
+        if (slot < 0) {
+            return;
+        }
+        if (slot >= HOTBAR_SIZE) {
+            actuator.holdInHand(slot, stagingSlot(self));
+        } else if (self.getInventory().selectedSlot != slot) {
+            actuator.selectHotbarSlot(slot);
+        } else {
+            actuator.snapTo(self.getYaw(), DefenseRhythm.THROW_PITCH_SELF);
+            actuator.useItem(Hand.MAIN_HAND);
+            consumeCooldownTicks = DefenseRhythm.EAT_COOLDOWN_TICKS;
+        }
+    }
+
+    /** Main-inventory slot with a strength/swiftness splash the bot lacks, or -1. */
+    private static int findBuffSplashSlot(ServerPlayerEntity self) {
+        boolean wantsStrength = self.getStatusEffect(StatusEffects.STRENGTH) == null;
+        boolean wantsSwiftness = self.getStatusEffect(StatusEffects.SWIFTNESS) == null;
+        if (!wantsStrength && !wantsSwiftness) {
+            return -1;
+        }
+        PlayerInventory inventory = self.getInventory();
+        for (int i = 0; i < 36; i++) {
+            ItemStack stack = inventory.getStack(i);
+            if (stack.isEmpty() || !(stack.getItem() instanceof ThrowablePotionItem)) {
+                continue;
+            }
+            PotionContentsComponent contents = stack.get(DataComponentTypes.POTION_CONTENTS);
+            if (contents == null) {
+                continue;
+            }
+            String path = contents.potion()
+                    .flatMap(entry -> entry.getKey().map(key -> key.getValue().getPath()))
+                    .orElse("");
+            if ((wantsStrength && path.contains("strength"))
+                    || (wantsSwiftness && path.contains("swiftness"))) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     /**

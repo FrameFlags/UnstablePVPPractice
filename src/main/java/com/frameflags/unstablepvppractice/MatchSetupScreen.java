@@ -137,10 +137,11 @@ public final class MatchSetupScreen extends Screen {
                 this.client.inGameHud.getChatHud().addMessage(
                         Text.literal("[Unstable PVP Practice] Matches run in singleplayer worlds."));
             } else if (WorldTemplateManager.isCurrentWorld(this.client, arena)) {
-                ClientPlayNetworking.send(new PracticeNetworking.StartMatchPayload(
-                        arenaId, kitId, bots, difficulty));
-                UnstablePVPPracticeClient.pendingStart = false;
-                this.client.setScreen(null);
+                // Restart: close this world first, then reload a renewed one
+                // and auto-start there - never start in the used world.
+                UnstablePVPPracticeClient.pendingStart = true;
+                UnstablePVPPracticeClient.pendingWorldLoad = arenaId;
+                this.client.disconnect();
             } else {
                 // Different map: leave this world and auto-start once the
                 // selected arena's world has loaded.
@@ -152,6 +153,7 @@ public final class MatchSetupScreen extends Screen {
         }
 
         // No world loaded: open the arena's bundled map, then auto-start.
+        WorldTemplateManager.resetArenaWorld(arena);
         if (WorldTemplateManager.ensureArenaWorld(arena)) {
             UnstablePVPPracticeClient.pendingStart = true;
             WorldTemplateManager.loadArenaWorld(arena);

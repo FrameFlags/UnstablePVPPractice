@@ -1928,10 +1928,6 @@
           }
         },
         {
-          "slot": "inventory.20",
-          "item": "minecraft:water_bucket"
-        },
-        {
           "slot": "offhand",
           "item": "minecraft:totem_of_undying"
         },

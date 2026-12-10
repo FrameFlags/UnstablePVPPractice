@@ -7,15 +7,69 @@
       "damage_bonus": 1.0,
       "speed_bonus": 0.02,
       "items": [
-        { "item": "minecraft:diamond_helmet", "count": 1, "enchantments": { "minecraft:protection": 4, "minecraft:unbreaking": 3 } },
-        { "item": "minecraft:diamond_chestplate", "count": 1, "enchantments": { "minecraft:protection": 4, "minecraft:unbreaking": 3 } },
-        { "item": "minecraft:diamond_leggings", "count": 1, "enchantments": { "minecraft:protection": 4, "minecraft:unbreaking": 3 } },
-        { "item": "minecraft:diamond_boots", "count": 1, "enchantments": { "minecraft:protection": 4, "minecraft:feather_falling": 4 } },
-        { "item": "minecraft:netherite_sword", "count": 1, "enchantments": { "minecraft:sharpness": 5, "minecraft:knockback": 2, "minecraft:unbreaking": 3 } },
-        { "item": "minecraft:shield", "count": 1, "enchantments": { "minecraft:unbreaking": 3 } },
-        { "item": "minecraft:totem_of_undying", "count": 2, "enchantments": {} },
-        { "item": "minecraft:ender_pearl", "count": 8, "enchantments": {} },
-        { "item": "minecraft:golden_apple", "count": 4, "enchantments": {} }
+        {
+          "item": "minecraft:diamond_helmet",
+          "count": 1,
+          "enchantments": {
+            "minecraft:protection": 4,
+            "minecraft:unbreaking": 3
+          }
+        },
+        {
+          "item": "minecraft:diamond_chestplate",
+          "count": 1,
+          "enchantments": {
+            "minecraft:protection": 4,
+            "minecraft:unbreaking": 3
+          }
+        },
+        {
+          "item": "minecraft:diamond_leggings",
+          "count": 1,
+          "enchantments": {
+            "minecraft:protection": 4,
+            "minecraft:unbreaking": 3
+          }
+        },
+        {
+          "item": "minecraft:diamond_boots",
+          "count": 1,
+          "enchantments": {
+            "minecraft:protection": 4,
+            "minecraft:feather_falling": 4
+          }
+        },
+        {
+          "item": "minecraft:netherite_sword",
+          "count": 1,
+          "enchantments": {
+            "minecraft:sharpness": 5,
+            "minecraft:knockback": 2,
+            "minecraft:unbreaking": 3
+          }
+        },
+        {
+          "item": "minecraft:shield",
+          "count": 1,
+          "enchantments": {
+            "minecraft:unbreaking": 3
+          }
+        },
+        {
+          "item": "minecraft:totem_of_undying",
+          "count": 2,
+          "enchantments": {}
+        },
+        {
+          "item": "minecraft:ender_pearl",
+          "count": 8,
+          "enchantments": {}
+        },
+        {
+          "item": "minecraft:golden_apple",
+          "count": 4,
+          "enchantments": {}
+        }
       ]
     },
     {
@@ -25,14 +79,67 @@
       "damage_bonus": 2.5,
       "speed_bonus": 0.06,
       "items": [
-        { "item": "minecraft:netherite_helmet", "count": 1, "enchantments": { "minecraft:protection": 4, "minecraft:unbreaking": 3, "minecraft:mending": 1 } },
-        { "item": "minecraft:netherite_chestplate", "count": 1, "enchantments": { "minecraft:protection": 4, "minecraft:unbreaking": 3 } },
-        { "item": "minecraft:netherite_leggings", "count": 1, "enchantments": { "minecraft:protection": 4, "minecraft:unbreaking": 3 } },
-        { "item": "minecraft:netherite_boots", "count": 1, "enchantments": { "minecraft:protection": 4, "minecraft:feather_falling": 4 } },
-        { "item": "minecraft:netherite_sword", "count": 1, "enchantments": { "minecraft:sharpness": 5, "minecraft:fire_aspect": 2, "minecraft:sweeping_edge": 3 } },
-        { "item": "minecraft:totem_of_undying", "count": 2, "enchantments": {} },
-        { "item": "minecraft:ender_pearl", "count": 12, "enchantments": {} },
-        { "item": "minecraft:splash_potion", "count": 2, "components": { "minecraft:potion_contents": { "potion": "minecraft:strong_healing" } } }
+        {
+          "item": "minecraft:netherite_helmet",
+          "count": 1,
+          "enchantments": {
+            "minecraft:protection": 4,
+            "minecraft:unbreaking": 3,
+            "minecraft:mending": 1
+          }
+        },
+        {
+          "item": "minecraft:netherite_chestplate",
+          "count": 1,
+          "enchantments": {
+            "minecraft:protection": 4,
+            "minecraft:unbreaking": 3
+          }
+        },
+        {
+          "item": "minecraft:netherite_leggings",
+          "count": 1,
+          "enchantments": {
+            "minecraft:protection": 4,
+            "minecraft:unbreaking": 3
+          }
+        },
+        {
+          "item": "minecraft:netherite_boots",
+          "count": 1,
+          "enchantments": {
+            "minecraft:protection": 4,
+            "minecraft:feather_falling": 4
+          }
+        },
+        {
+          "item": "minecraft:netherite_sword",
+          "count": 1,
+          "enchantments": {
+            "minecraft:sharpness": 5,
+            "minecraft:fire_aspect": 2,
+            "minecraft:sweeping_edge": 3
+          }
+        },
+        {
+          "item": "minecraft:totem_of_undying",
+          "count": 2,
+          "enchantments": {}
+        },
+        {
+          "item": "minecraft:ender_pearl",
+          "count": 12,
+          "enchantments": {}
+        },
+        {
+          "item": "minecraft:splash_potion",
+          "count": 2,
+          "components": {
+            "minecraft:potion_contents": {
+              "potion": "minecraft:strong_healing"
+            }
+          }
+        }
       ]
     },
     {
@@ -42,14 +149,64 @@
       "damage_bonus": 1.5,
       "speed_bonus": 0.08,
       "items": [
-        { "item": "minecraft:diamond_helmet", "count": 1, "enchantments": { "minecraft:projectile_protection": 4, "minecraft:unbreaking": 3 } },
-        { "item": "minecraft:diamond_chestplate", "count": 1, "enchantments": { "minecraft:protection": 4, "minecraft:unbreaking": 3 } },
-        { "item": "minecraft:diamond_leggings", "count": 1, "enchantments": { "minecraft:protection": 4, "minecraft:unbreaking": 3 } },
-        { "item": "minecraft:diamond_boots", "count": 1, "enchantments": { "minecraft:feather_falling": 4, "minecraft:depth_strider": 3 } },
-        { "item": "minecraft:diamond_sword", "count": 1, "enchantments": { "minecraft:sharpness": 5, "minecraft:knockback": 2 } },
-        { "item": "minecraft:bow", "count": 1, "enchantments": { "minecraft:power": 5, "minecraft:punch": 2 } },
-        { "item": "minecraft:arrow", "count": 32, "enchantments": {} },
-        { "item": "minecraft:golden_apple", "count": 8, "enchantments": {} }
+        {
+          "item": "minecraft:diamond_helmet",
+          "count": 1,
+          "enchantments": {
+            "minecraft:projectile_protection": 4,
+            "minecraft:unbreaking": 3
+          }
+        },
+        {
+          "item": "minecraft:diamond_chestplate",
+          "count": 1,
+          "enchantments": {
+            "minecraft:protection": 4,
+            "minecraft:unbreaking": 3
+          }
+        },
+        {
+          "item": "minecraft:diamond_leggings",
+          "count": 1,
+          "enchantments": {
+            "minecraft:protection": 4,
+            "minecraft:unbreaking": 3
+          }
+        },
+        {
+          "item": "minecraft:diamond_boots",
+          "count": 1,
+          "enchantments": {
+            "minecraft:feather_falling": 4,
+            "minecraft:depth_strider": 3
+          }
+        },
+        {
+          "item": "minecraft:diamond_sword",
+          "count": 1,
+          "enchantments": {
+            "minecraft:sharpness": 5,
+            "minecraft:knockback": 2
+          }
+        },
+        {
+          "item": "minecraft:bow",
+          "count": 1,
+          "enchantments": {
+            "minecraft:power": 5,
+            "minecraft:punch": 2
+          }
+        },
+        {
+          "item": "minecraft:arrow",
+          "count": 32,
+          "enchantments": {}
+        },
+        {
+          "item": "minecraft:golden_apple",
+          "count": 8,
+          "enchantments": {}
+        }
       ]
     },
     {
@@ -59,122 +216,474 @@
       "damage_bonus": 3.0,
       "speed_bonus": 0.04,
       "items": [
-        { "item": "minecraft:diamond_helmet", "count": 1, "enchantments": { "minecraft:protection": 4, "minecraft:respiration": 3 } },
-        { "item": "minecraft:diamond_chestplate", "count": 1, "enchantments": { "minecraft:protection": 4, "minecraft:unbreaking": 3 } },
-        { "item": "minecraft:diamond_leggings", "count": 1, "enchantments": { "minecraft:protection": 3, "minecraft:unbreaking": 3 } },
-        { "item": "minecraft:diamond_boots", "count": 1, "enchantments": { "minecraft:feather_falling": 4 } },
-        { "item": "minecraft:netherite_axe", "count": 1, "enchantments": { "minecraft:sharpness": 5, "minecraft:efficiency": 5, "minecraft:unbreaking": 3 } },
-        { "item": "minecraft:totem_of_undying", "count": 1, "enchantments": {} },
-        { "item": "minecraft:ender_pearl", "count": 10, "enchantments": {} },
-        { "item": "minecraft:cooked_beef", "count": 16, "enchantments": {} }
+        {
+          "item": "minecraft:diamond_helmet",
+          "count": 1,
+          "enchantments": {
+            "minecraft:protection": 4,
+            "minecraft:respiration": 3
+          }
+        },
+        {
+          "item": "minecraft:diamond_chestplate",
+          "count": 1,
+          "enchantments": {
+            "minecraft:protection": 4,
+            "minecraft:unbreaking": 3
+          }
+        },
+        {
+          "item": "minecraft:diamond_leggings",
+          "count": 1,
+          "enchantments": {
+            "minecraft:protection": 3,
+            "minecraft:unbreaking": 3
+          }
+        },
+        {
+          "item": "minecraft:diamond_boots",
+          "count": 1,
+          "enchantments": {
+            "minecraft:feather_falling": 4
+          }
+        },
+        {
+          "item": "minecraft:netherite_axe",
+          "count": 1,
+          "enchantments": {
+            "minecraft:sharpness": 5,
+            "minecraft:efficiency": 5,
+            "minecraft:unbreaking": 3
+          }
+        },
+        {
+          "item": "minecraft:totem_of_undying",
+          "count": 1,
+          "enchantments": {}
+        },
+        {
+          "item": "minecraft:ender_pearl",
+          "count": 10,
+          "enchantments": {}
+        },
+        {
+          "item": "minecraft:cooked_beef",
+          "count": 16,
+          "enchantments": {}
+        }
       ]
     },
     {
       "id": "sword",
       "name": "Sword",
       "items": [
-        { "item": "minecraft:diamond_helmet", "enchantments": { "minecraft:protection": 2, "minecraft:unbreaking": 3 } },
-        { "item": "minecraft:diamond_chestplate", "enchantments": { "minecraft:protection": 2, "minecraft:unbreaking": 3 } },
-        { "item": "minecraft:diamond_leggings", "enchantments": { "minecraft:protection": 2, "minecraft:unbreaking": 3 } },
-        { "item": "minecraft:diamond_boots", "enchantments": { "minecraft:protection": 2, "minecraft:feather_falling": 2 } },
-        { "item": "minecraft:diamond_sword", "enchantments": { "minecraft:sharpness": 3, "minecraft:unbreaking": 3 } },
-        { "item": "minecraft:shield", "enchantments": {} },
-        { "item": "minecraft:golden_apple", "count": 8, "enchantments": {} }
+        {
+          "item": "minecraft:diamond_helmet",
+          "enchantments": {
+            "minecraft:protection": 2,
+            "minecraft:unbreaking": 3
+          }
+        },
+        {
+          "item": "minecraft:diamond_chestplate",
+          "enchantments": {
+            "minecraft:protection": 2,
+            "minecraft:unbreaking": 3
+          }
+        },
+        {
+          "item": "minecraft:diamond_leggings",
+          "enchantments": {
+            "minecraft:protection": 2,
+            "minecraft:unbreaking": 3
+          }
+        },
+        {
+          "item": "minecraft:diamond_boots",
+          "enchantments": {
+            "minecraft:protection": 2,
+            "minecraft:feather_falling": 2
+          }
+        },
+        {
+          "item": "minecraft:diamond_sword",
+          "enchantments": {
+            "minecraft:sharpness": 3,
+            "minecraft:unbreaking": 3
+          }
+        },
+        {
+          "item": "minecraft:shield",
+          "enchantments": {}
+        },
+        {
+          "item": "minecraft:golden_apple",
+          "count": 8,
+          "enchantments": {}
+        }
       ]
     },
     {
       "id": "axe",
       "name": "Axe",
       "items": [
-        { "item": "minecraft:diamond_helmet", "enchantments": { "minecraft:protection": 2, "minecraft:unbreaking": 3 } },
-        { "item": "minecraft:diamond_chestplate", "enchantments": { "minecraft:protection": 2, "minecraft:unbreaking": 3 } },
-        { "item": "minecraft:diamond_leggings", "enchantments": { "minecraft:protection": 2, "minecraft:unbreaking": 3 } },
-        { "item": "minecraft:diamond_boots", "enchantments": { "minecraft:protection": 2, "minecraft:feather_falling": 2 } },
-        { "item": "minecraft:diamond_axe", "enchantments": { "minecraft:sharpness": 2, "minecraft:unbreaking": 3 } },
-        { "item": "minecraft:shield", "enchantments": {} },
-        { "item": "minecraft:golden_apple", "count": 8, "enchantments": {} }
+        {
+          "item": "minecraft:diamond_helmet",
+          "enchantments": {
+            "minecraft:protection": 2,
+            "minecraft:unbreaking": 3
+          }
+        },
+        {
+          "item": "minecraft:diamond_chestplate",
+          "enchantments": {
+            "minecraft:protection": 2,
+            "minecraft:unbreaking": 3
+          }
+        },
+        {
+          "item": "minecraft:diamond_leggings",
+          "enchantments": {
+            "minecraft:protection": 2,
+            "minecraft:unbreaking": 3
+          }
+        },
+        {
+          "item": "minecraft:diamond_boots",
+          "enchantments": {
+            "minecraft:protection": 2,
+            "minecraft:feather_falling": 2
+          }
+        },
+        {
+          "item": "minecraft:diamond_axe",
+          "enchantments": {
+            "minecraft:sharpness": 2,
+            "minecraft:unbreaking": 3
+          }
+        },
+        {
+          "item": "minecraft:shield",
+          "enchantments": {}
+        },
+        {
+          "item": "minecraft:golden_apple",
+          "count": 8,
+          "enchantments": {}
+        }
       ]
     },
     {
       "id": "combo",
       "name": "Combo",
       "items": [
-        { "item": "minecraft:diamond_sword", "enchantments": { "minecraft:sharpness": 2, "minecraft:unbreaking": 3 } },
-        { "item": "minecraft:golden_apple", "count": 4, "enchantments": {} }
+        {
+          "item": "minecraft:diamond_sword",
+          "enchantments": {
+            "minecraft:sharpness": 2,
+            "minecraft:unbreaking": 3
+          }
+        },
+        {
+          "item": "minecraft:golden_apple",
+          "count": 4,
+          "enchantments": {}
+        }
       ]
     },
     {
       "id": "gapple",
       "name": "Gapple",
       "items": [
-        { "item": "minecraft:iron_helmet", "enchantments": { "minecraft:protection": 1 } },
-        { "item": "minecraft:iron_chestplate", "enchantments": { "minecraft:protection": 1 } },
-        { "item": "minecraft:iron_leggings", "enchantments": { "minecraft:protection": 1 } },
-        { "item": "minecraft:iron_boots", "enchantments": { "minecraft:protection": 1 } },
-        { "item": "minecraft:diamond_sword", "enchantments": { "minecraft:sharpness": 2 } },
-        { "item": "minecraft:golden_apple", "count": 32, "enchantments": {} }
+        {
+          "item": "minecraft:iron_helmet",
+          "enchantments": {
+            "minecraft:protection": 1
+          }
+        },
+        {
+          "item": "minecraft:iron_chestplate",
+          "enchantments": {
+            "minecraft:protection": 1
+          }
+        },
+        {
+          "item": "minecraft:iron_leggings",
+          "enchantments": {
+            "minecraft:protection": 1
+          }
+        },
+        {
+          "item": "minecraft:iron_boots",
+          "enchantments": {
+            "minecraft:protection": 1
+          }
+        },
+        {
+          "item": "minecraft:diamond_sword",
+          "enchantments": {
+            "minecraft:sharpness": 2
+          }
+        },
+        {
+          "item": "minecraft:golden_apple",
+          "count": 32,
+          "enchantments": {}
+        }
       ]
     },
     {
       "id": "nodebuff",
       "name": "NoDebuff",
       "items": [
-        { "item": "minecraft:diamond_helmet", "enchantments": { "minecraft:protection": 2, "minecraft:unbreaking": 3 } },
-        { "item": "minecraft:diamond_chestplate", "enchantments": { "minecraft:protection": 2, "minecraft:unbreaking": 3 } },
-        { "item": "minecraft:diamond_leggings", "enchantments": { "minecraft:protection": 2, "minecraft:unbreaking": 3 } },
-        { "item": "minecraft:diamond_boots", "enchantments": { "minecraft:protection": 2, "minecraft:feather_falling": 2 } },
-        { "item": "minecraft:diamond_sword", "enchantments": { "minecraft:sharpness": 3, "minecraft:unbreaking": 3 } },
-        { "item": "minecraft:ender_pearl", "count": 16, "enchantments": {} },
-        { "item": "minecraft:splash_potion", "count": 28, "components": { "minecraft:potion_contents": { "potion": "minecraft:strong_healing" } } },
-        { "item": "minecraft:splash_potion", "count": 3, "components": { "minecraft:potion_contents": { "potion": "minecraft:strong_swiftness" } } },
-        { "item": "minecraft:golden_apple", "count": 4, "enchantments": {} }
+        {
+          "item": "minecraft:diamond_helmet",
+          "enchantments": {
+            "minecraft:protection": 2,
+            "minecraft:unbreaking": 3
+          }
+        },
+        {
+          "item": "minecraft:diamond_chestplate",
+          "enchantments": {
+            "minecraft:protection": 2,
+            "minecraft:unbreaking": 3
+          }
+        },
+        {
+          "item": "minecraft:diamond_leggings",
+          "enchantments": {
+            "minecraft:protection": 2,
+            "minecraft:unbreaking": 3
+          }
+        },
+        {
+          "item": "minecraft:diamond_boots",
+          "enchantments": {
+            "minecraft:protection": 2,
+            "minecraft:feather_falling": 2
+          }
+        },
+        {
+          "item": "minecraft:diamond_sword",
+          "enchantments": {
+            "minecraft:sharpness": 3,
+            "minecraft:unbreaking": 3
+          }
+        },
+        {
+          "item": "minecraft:ender_pearl",
+          "count": 16,
+          "enchantments": {}
+        },
+        {
+          "item": "minecraft:splash_potion",
+          "count": 28,
+          "components": {
+            "minecraft:potion_contents": {
+              "potion": "minecraft:strong_healing"
+            }
+          }
+        },
+        {
+          "item": "minecraft:splash_potion",
+          "count": 3,
+          "components": {
+            "minecraft:potion_contents": {
+              "potion": "minecraft:strong_swiftness"
+            }
+          }
+        },
+        {
+          "item": "minecraft:golden_apple",
+          "count": 4,
+          "enchantments": {}
+        }
       ]
     },
     {
       "id": "crystal_brawl",
       "name": "Crystal Brawl",
       "items": [
-        { "item": "minecraft:netherite_helmet", "enchantments": { "minecraft:protection": 3, "minecraft:unbreaking": 3 } },
-        { "item": "minecraft:netherite_chestplate", "enchantments": { "minecraft:protection": 3, "minecraft:unbreaking": 3 } },
-        { "item": "minecraft:netherite_leggings", "enchantments": { "minecraft:protection": 3, "minecraft:unbreaking": 3 } },
-        { "item": "minecraft:netherite_boots", "enchantments": { "minecraft:protection": 3, "minecraft:feather_falling": 4 } },
-        { "item": "minecraft:netherite_sword", "enchantments": { "minecraft:sharpness": 4, "minecraft:unbreaking": 3 } },
-        { "item": "minecraft:obsidian", "count": 64, "enchantments": {} },
-        { "item": "minecraft:end_crystal", "count": 16, "enchantments": {} },
-        { "item": "minecraft:respawn_anchor", "count": 4, "enchantments": {} },
-        { "item": "minecraft:glowstone", "count": 16, "enchantments": {} },
-        { "item": "minecraft:totem_of_undying", "count": 2, "enchantments": {} },
-        { "item": "minecraft:golden_apple", "count": 16, "enchantments": {} },
-        { "item": "minecraft:ender_pearl", "count": 8, "enchantments": {} }
+        {
+          "item": "minecraft:netherite_helmet",
+          "enchantments": {
+            "minecraft:protection": 3,
+            "minecraft:unbreaking": 3
+          }
+        },
+        {
+          "item": "minecraft:netherite_chestplate",
+          "enchantments": {
+            "minecraft:protection": 3,
+            "minecraft:unbreaking": 3
+          }
+        },
+        {
+          "item": "minecraft:netherite_leggings",
+          "enchantments": {
+            "minecraft:protection": 3,
+            "minecraft:unbreaking": 3
+          }
+        },
+        {
+          "item": "minecraft:netherite_boots",
+          "enchantments": {
+            "minecraft:protection": 3,
+            "minecraft:feather_falling": 4
+          }
+        },
+        {
+          "item": "minecraft:netherite_sword",
+          "enchantments": {
+            "minecraft:sharpness": 4,
+            "minecraft:unbreaking": 3
+          }
+        },
+        {
+          "item": "minecraft:obsidian",
+          "count": 64,
+          "enchantments": {}
+        },
+        {
+          "item": "minecraft:end_crystal",
+          "count": 16,
+          "enchantments": {}
+        },
+        {
+          "item": "minecraft:respawn_anchor",
+          "count": 4,
+          "enchantments": {}
+        },
+        {
+          "item": "minecraft:glowstone",
+          "count": 16,
+          "enchantments": {}
+        },
+        {
+          "item": "minecraft:totem_of_undying",
+          "count": 2,
+          "enchantments": {}
+        },
+        {
+          "item": "minecraft:golden_apple",
+          "count": 16,
+          "enchantments": {}
+        },
+        {
+          "item": "minecraft:ender_pearl",
+          "count": 8,
+          "enchantments": {}
+        }
       ]
     },
     {
       "id": "web",
       "name": "Web",
       "items": [
-        { "item": "minecraft:iron_helmet", "enchantments": { "minecraft:protection": 1 } },
-        { "item": "minecraft:iron_chestplate", "enchantments": { "minecraft:protection": 1 } },
-        { "item": "minecraft:iron_leggings", "enchantments": { "minecraft:protection": 1 } },
-        { "item": "minecraft:iron_boots", "enchantments": { "minecraft:protection": 1 } },
-        { "item": "minecraft:diamond_sword", "enchantments": { "minecraft:sharpness": 3 } },
-        { "item": "minecraft:cobweb", "count": 16, "enchantments": {} },
-        { "item": "minecraft:lava_bucket", "count": 1, "enchantments": {} },
-        { "item": "minecraft:water_bucket", "count": 1, "enchantments": {} },
-        { "item": "minecraft:ender_pearl", "count": 8, "enchantments": {} }
+        {
+          "item": "minecraft:iron_helmet",
+          "enchantments": {
+            "minecraft:protection": 1
+          }
+        },
+        {
+          "item": "minecraft:iron_chestplate",
+          "enchantments": {
+            "minecraft:protection": 1
+          }
+        },
+        {
+          "item": "minecraft:iron_leggings",
+          "enchantments": {
+            "minecraft:protection": 1
+          }
+        },
+        {
+          "item": "minecraft:iron_boots",
+          "enchantments": {
+            "minecraft:protection": 1
+          }
+        },
+        {
+          "item": "minecraft:diamond_sword",
+          "enchantments": {
+            "minecraft:sharpness": 3
+          }
+        },
+        {
+          "item": "minecraft:cobweb",
+          "count": 16,
+          "enchantments": {}
+        },
+        {
+          "item": "minecraft:lava_bucket",
+          "count": 1,
+          "enchantments": {}
+        },
+        {
+          "item": "minecraft:water_bucket",
+          "count": 1,
+          "enchantments": {}
+        },
+        {
+          "item": "minecraft:ender_pearl",
+          "count": 8,
+          "enchantments": {}
+        }
       ]
     },
     {
       "id": "bow",
       "name": "Bow",
       "items": [
-        { "item": "minecraft:iron_helmet", "enchantments": { "minecraft:protection": 1 } },
-        { "item": "minecraft:iron_chestplate", "enchantments": { "minecraft:protection": 1 } },
-        { "item": "minecraft:iron_leggings", "enchantments": { "minecraft:protection": 1 } },
-        { "item": "minecraft:iron_boots", "enchantments": { "minecraft:protection": 1 } },
-        { "item": "minecraft:bow", "enchantments": { "minecraft:power": 3, "minecraft:punch": 1 } },
-        { "item": "minecraft:arrow", "count": 64, "enchantments": {} },
-        { "item": "minecraft:wooden_sword", "enchantments": { "minecraft:sharpness": 1 } },
-        { "item": "minecraft:golden_apple", "count": 4, "enchantments": {} }
+        {
+          "item": "minecraft:iron_helmet",
+          "enchantments": {
+            "minecraft:protection": 1
+          }
+        },
+        {
+          "item": "minecraft:iron_chestplate",
+          "enchantments": {
+            "minecraft:protection": 1
+          }
+        },
+        {
+          "item": "minecraft:iron_leggings",
+          "enchantments": {
+            "minecraft:protection": 1
+          }
+        },
+        {
+          "item": "minecraft:iron_boots",
+          "enchantments": {
+            "minecraft:protection": 1
+          }
+        },
+        {
+          "item": "minecraft:bow",
+          "enchantments": {
+            "minecraft:power": 3,
+            "minecraft:punch": 1
+          }
+        },
+        {
+          "item": "minecraft:arrow",
+          "count": 64,
+          "enchantments": {}
+        },
+        {
+          "item": "minecraft:wooden_sword",
+          "enchantments": {
+            "minecraft:sharpness": 1
+          }
+        },
+        {
+          "item": "minecraft:golden_apple",
+          "count": 4,
+          "enchantments": {}
+        }
       ]
     }
   ]

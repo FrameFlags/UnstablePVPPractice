@@ -56,8 +56,13 @@ public final class UnstablePVPPracticeClient implements net.fabricmc.api.ClientM
                 String id = pendingWorldLoad;
                 pendingWorldLoad = null;
                 ContentData.ArenaDef arena = PracticeContent.arena(id);
-                if (arena != null && WorldTemplateManager.ensureArenaWorld(arena)) {
-                    WorldTemplateManager.loadArenaWorld(arena);
+                if (arena != null) {
+                    // The previous world is fully closed here: renew the map
+                    // before opening it so no water or leftovers carry over.
+                    WorldTemplateManager.resetArenaWorld(arena);
+                    if (WorldTemplateManager.ensureArenaWorld(arena)) {
+                        WorldTemplateManager.loadArenaWorld(arena);
+                    }
                 }
             }
         });

@@ -65,6 +65,37 @@ public final class WorldTemplateManager {
     }
 
     /**
+     * Clears the arena's generated terrain so every match starts on a clean
+     * map. Only generated chunks go: level.dat (generator settings, seed),
+     * data/ (saved match state) and player data survive.
+     */
+    public static void resetArenaWorld(ContentData.ArenaDef arena) {
+        if (arena == null || arena.save_name == null) {
+            return;
+        }
+        Path targetDir = MinecraftClient.getInstance().getLevelStorage()
+                .getSavesDirectory().resolve(arena.save_name);
+        for (String dir : new String[]{"region", "entities", "poi"}) {
+            Path path = targetDir.resolve(dir);
+            if (!Files.isDirectory(path)) {
+                continue;
+            }
+            try (java.util.stream.Stream<Path> walk = Files.walk(path)) {
+                walk.sorted(java.util.Comparator.reverseOrder()).forEach(file -> {
+                    try {
+                        Files.deleteIfExists(file);
+                    } catch (Exception e) {
+                        LOGGER.warn("[UVPP] Could not delete {}: {}", file, e.toString());
+                    }
+                });
+            } catch (Exception e) {
+                LOGGER.warn("[UVPP] Could not renew {}: {}", path, e.toString());
+            }
+        }
+        LOGGER.info("[UVPP] Renewed arena world {}", arena.save_name);
+    }
+
+    /**
      * Older builds shipped real maps under the same save names. Move such a
      * world aside (never delete - it may hold a saved match with the player's
      * original inventory) so the superflat arena can be created.

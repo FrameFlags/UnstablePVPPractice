@@ -122,6 +122,8 @@ public final class MaceSolver {
     private static final double RELEASE_LEAD_TICKS = 2.0;
     /** Extra release height so the smash still has fall left after the hitbox. */
     private static final double RELEASE_MARGIN = 1.0;
+    /** Ticks of target motion to lead when aiming a smash. */
+    private static final double SMASH_LEAD_TICKS = 2.0;
 
     /** Doorway between "glide at them" and "climb and dive". */
     private static final double TRAVEL_AIM_RISE = 2.0;
@@ -516,8 +518,10 @@ public final class MaceSolver {
                 && !f.slowFalling()
                 && f.fallDistance() >= MIN_FALL
                 && f.targetReach() <= SMASH_ATTACK_RANGE
-                && charged
-                && windowOpen) {
+                && charged) {
+            // No hurt-window gate: a smash outdamages whatever hit came before
+            // it, so vanilla accepts it inside the window - recorded dives
+            // skipped the slam while the window was open for nothing.
             plan.attack();
         }
 
@@ -650,10 +654,14 @@ public final class MaceSolver {
     }
 
     private static MacePlan.Builder smashAim(MaceFacts f) {
-        // Aim at the hitbox centre, not the feet: the target moves during the
-        // fall and a ray to the feet leaves the box early.
+        // Aim at the hitbox centre and LEAD the target: the swing is judged a
+        // couple of ticks after the aim is set, and against a moving opponent
+        // the current position is already behind. Recorded elytra maces swung
+        // at where the target was, not where it would be.
         return MacePlan.builder(MacePhase.SMASHING)
-                .aim(f.targetX(), f.targetY() + f.targetHeight() * 0.5, f.targetZ());
+                .aim(f.targetX() + f.targetVelocityX() * SMASH_LEAD_TICKS,
+                        f.targetY() + f.targetHeight() * 0.5 + f.targetVelocityY() * SMASH_LEAD_TICKS,
+                        f.targetZ() + f.targetVelocityZ() * SMASH_LEAD_TICKS);
     }
 
     private static MacePlan.Builder climbAim(MaceFacts f, MacePhase phase) {

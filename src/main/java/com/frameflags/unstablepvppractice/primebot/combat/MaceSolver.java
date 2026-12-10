@@ -85,7 +85,12 @@ public final class MaceSolver {
      * damage down. The smash bonus itself does not wait for the charge, so the
      * gate is what makes the dive worth its fall distance.
      */
-    public static final float SMASH_MIN_CHARGE = 0.85f;
+    /**
+     * The smash bonus comes from the fall, not the swing charge, and a dive
+     * only lasts a handful of ticks: recorded dives failed the charge gate
+     * far more than any other, with zero slams issued. Any charge swings.
+     */
+    public static final float SMASH_MIN_CHARGE = 0.10f;
     /** Recovery gives up and lands after this many ticks. */
     public static final int RECOVERY_TIMEOUT = 40;
     /** Extra climb aim above the bot, in blocks. */
@@ -115,6 +120,8 @@ public final class MaceSolver {
      * vertical velocity predict that wasted descent.
      */
     private static final double RELEASE_LEAD_TICKS = 2.0;
+    /** Extra release height so the smash still has fall left after the hitbox. */
+    private static final double RELEASE_MARGIN = 1.0;
 
     /** Doorway between "glide at them" and "climb and dive". */
     private static final double TRAVEL_AIM_RISE = 2.0;
@@ -455,8 +462,11 @@ public final class MaceSolver {
         // "Late unequip" is the tier's height error below the ideal three
         // blocks. Clamp at the mace floor so even a sloppy dive still has a
         // legal swing; the risk is that it lands before the window opens.
-        double releaseHeight = Math.max(MIN_FALL,
-                ELYTRA_UNEQUIP_HEIGHT - tier.lateUnequipBlocks());
+        // One extra block of margin: recorded dives were already grounded
+        // during SMASHING because the release height left no fall left over
+        // after the target's hitbox top.
+        double releaseHeight = Math.max(MIN_FALL + 1.0,
+                ELYTRA_UNEQUIP_HEIGHT + RELEASE_MARGIN - tier.lateUnequipBlocks());
         // The unequip is applied one tick after this decision, and the wings
         // still count as deployed during the swap tick, so the freefall that
         // feeds the smash only starts two ticks from now. Projecting the live

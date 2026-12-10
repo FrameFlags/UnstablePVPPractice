@@ -121,7 +121,7 @@ public final class MaceSolver {
      */
     private static final double RELEASE_LEAD_TICKS = 2.0;
     /** Extra release height so the smash still has fall left after the hitbox. */
-    private static final double RELEASE_MARGIN = 1.0;
+    private static final double RELEASE_MARGIN = 2.0;
     /** Ticks of target motion to lead when aiming a smash. */
     private static final double SMASH_LEAD_TICKS = 2.0;
 

@@ -115,7 +115,11 @@ public final class PearlController {
                 // learned pearl timing sits lower.
                 float retreatHealth = (float) Math.max(
                         PracticeLearning.pearlRetreatHealth(), HURT_RETREAT_HEALTH);
-                boolean hurtRetreat = self.hurtTime > 0
+                // Proactive reset: a low-health bot pearls out BEFORE the next
+                // hit lands when the threat is already in striking distance,
+                // instead of waiting to be hit first.
+                boolean hurtRetreat = (self.hurtTime > 0
+                        || threat.distance() <= RETREAT_THREAT_RANGE * 0.5)
                         && self.getHealth() <= retreatHealth
                         && threat.distance() <= RETREAT_THREAT_RANGE;
                 boolean incomingDive = threatEntity != null && IncomingDive.predicts(

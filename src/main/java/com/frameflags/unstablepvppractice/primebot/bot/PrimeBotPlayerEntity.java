@@ -694,14 +694,14 @@ public final class PrimeBotPlayerEntity {
             boolean maceOwnsHand = mace.getPhase().ownsMainhand();
             boolean crystalPending = hazard.hasPendingCrystal();
             navigation.tick(entity, state, team, snapshot, actuator,
-                    maceOwnsHand, entity.checkFallFlying(), crystalPending, hazard.getPendingAnchor());
+                    maceOwnsHand, entity.isFallFlying(), crystalPending, hazard.getPendingAnchor());
             // Loot runs after navigation: when the bot is close enough to walk
             // the last blocks, the direct input must survive the stop the
             // navigation pass writes when it has no goal. While a crystal is
             // pending nothing may move the bot off the blast-priced stance.
             if (!crystalPending) {
                 loot.tick(entity, state, inventorySnapshots.current(), snapshot,
-                        navigation, actuator, maceOwnsHand, entity.checkFallFlying());
+                        navigation, actuator, maceOwnsHand, entity.isFallFlying());
             }
         } else {
             navigation.reset();
@@ -813,7 +813,7 @@ public final class PrimeBotPlayerEntity {
             // First sample or a teleport: vanilla drops fall distance on teleports too.
             trackedFallDistance = 0.0;
             landingGraceTicks = 0;
-        } else if (player.checkFallFlying()) {
+        } else if (player.isFallFlying()) {
             // Elytra flight resets the counter every tick, exactly like vanilla.
             trackedFallDistance = 0.0;
             landingGraceTicks = 0;

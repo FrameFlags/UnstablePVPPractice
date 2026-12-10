@@ -74,7 +74,7 @@ public final class EquipmentController {
         // gliding, or during a mace dive that may start one. On the ground the
         // chest slot is a normal armor upgrade again, so a bot that landed
         // still wearing its dive elytra puts the chestplate back on.
-        boolean keepUtilityWear = self.checkFallFlying() || maceEngaged;
+        boolean keepUtilityWear = self.isFallFlying() || maceEngaged;
         EquipmentPlan plan = EquipmentSolver.solve(inventory, winner, mainhandLocked, keepUtilityWear);
 
         // Empty-hand guard (E1): an empty selected cell is never acceptable

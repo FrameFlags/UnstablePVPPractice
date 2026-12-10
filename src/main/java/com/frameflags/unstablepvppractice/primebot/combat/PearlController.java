@@ -136,7 +136,7 @@ public final class PearlController {
         }
         // The offensive pearl is a distance reset during a chase; it stays
         // grounded so the destination is a real landing, not a mid-air guess.
-        if (!self.isOnGround() || self.checkFallFlying()) {
+        if (!self.isOnGround() || self.isFallFlying()) {
             return;
         }
         GoalType winner = decision.isEmpty() ? GoalType.IDLE : decision.winner();

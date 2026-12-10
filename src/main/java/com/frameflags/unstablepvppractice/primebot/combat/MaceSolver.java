@@ -85,7 +85,7 @@ public final class MaceSolver {
      * damage down. The smash bonus itself does not wait for the charge, so the
      * gate is what makes the dive worth its fall distance.
      */
-    public static final float SMASH_MIN_CHARGE = 0.99f;
+    public static final float SMASH_MIN_CHARGE = 0.85f;
     /** Recovery gives up and lands after this many ticks. */
     public static final int RECOVERY_TIMEOUT = 40;
     /** Extra climb aim above the bot, in blocks. */
@@ -297,6 +297,16 @@ public final class MaceSolver {
             }
             if (!f.gliding()) {
                 if (ticks > GLIDE_START_TICKS) {
+                    // Wings refuse to deploy. A wind charge at the feet still
+                    // provides lift and keeps the opener alive instead of
+                    // handing the fight back empty.
+                    if (ticks == GLIDE_START_TICKS + 1
+                            && f.hasWindCharge() && f.windChargeSlot() >= 0) {
+                        return MacePlan.builder(MacePhase.CLIMBING)
+                                .aim(f.selfX(), f.selfY() - 10.0, f.selfZ())
+                                .windCharge()
+                                .build();
+                    }
                     return MacePlan.builder(MacePhase.IDLE)
                             .cooldown(RECHAIN_BACKOFF).build();
                 }

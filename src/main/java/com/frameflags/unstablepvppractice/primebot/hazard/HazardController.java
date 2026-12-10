@@ -168,7 +168,7 @@ public final class HazardController {
                 || decision == null || actuator == null) {
             return;
         }
-        if (!self.isAlive() || self.checkFallFlying()) {
+        if (!self.isAlive() || self.isFallFlying()) {
             return;
         }
 

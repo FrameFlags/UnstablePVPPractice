@@ -241,7 +241,7 @@ public final class MaceController {
         // chestplate returns through the equipment pass once grounded.
         // Also counts a wounded bot that is still gliding: flight is kept
         // (never stripped in the air), but the opener stops committing.
-        if ((phase == MacePhase.DIVING || self.checkFallFlying())
+        if ((phase == MacePhase.DIVING || self.isFallFlying())
                 && lastDamageTick >= 0
                 && now - lastDamageTick <= DAMAGE_WINDOW_TICKS
                 && self.getHealth() <= self.getMaxHealth() * ABORT_HEALTH_FRACTION) {
@@ -306,7 +306,7 @@ public final class MaceController {
                 targetVelocity.x, targetVelocity.y, targetVelocity.z,
                 self.getX(), self.getY(), self.getZ(), self.getEyeY(),
                 self.getYaw(), self.getVelocity().y,
-                self.isOnGround(), self.checkFallFlying(), self.fallDistance,
+                self.isOnGround(), self.isFallFlying(), self.fallDistance,
                 self.getAttackCooldownProgress(0.0f),
                 self.hasStatusEffect(StatusEffects.SLOW_FALLING),
                 travelGroundTicks,

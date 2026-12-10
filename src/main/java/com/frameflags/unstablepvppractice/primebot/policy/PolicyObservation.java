@@ -64,7 +64,7 @@ public final class PolicyObservation {
                 player.getYaw(), player.getPitch(),
                 player.isOnGround(), player.isSprinting(), player.isSneaking(),
                 player.isUsingItem(), player.getItemUseTime(),
-                player.handSwinging, player.checkFallFlying(),
+                player.handSwinging, player.isFallFlying(),
                 player.getAttackCooldownProgress(0.5f),
                 itemId(player.getMainHandStack()),
                 player.getInventory().selectedSlot,

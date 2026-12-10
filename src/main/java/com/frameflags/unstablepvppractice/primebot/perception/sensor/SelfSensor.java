@@ -74,7 +74,7 @@ public final class SelfSensor {
             entity.isSprinting(),
             entity.isSneaking(),
             entity.isSwimming(),
-            entity.checkFallFlying(),
+            entity.isFallFlying(),
             entity.isSubmergedInWater(),
             entity.isInLava(),
             entity.isOnFire(),

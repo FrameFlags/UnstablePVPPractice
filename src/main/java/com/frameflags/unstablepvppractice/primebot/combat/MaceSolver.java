@@ -103,7 +103,9 @@ public final class MaceSolver {
     /** Aim point, in blocks above the bot, for the straight-up pearl. */
     private static final double PEARL_UP_AIM_RISE = 30.0;
     /** One-shot backoff so the opener cannot drain the pearl stack. */
-    private static final int PEARL_UP_COOLDOWN = 60;
+    // Short: the 60-tick version locked the whole mace controller after one
+    // pearl-up, so the bot stopped macing for three seconds.
+    private static final int PEARL_UP_COOLDOWN = 20;
     /** Recovery rocket fires when this close to the target's altitude. */
     private static final double RECOVERY_ROCKET_HEIGHT = 6.0;
     /** Horizontal look-ahead used for the recovery glide. */
@@ -212,8 +214,10 @@ public final class MaceSolver {
         // target is not far below, not only far above: the point is to gain
         // height for the slam. One-shot: the cooldown keeps it from burning
         // the whole pearl stack.
-        if (f.onGround()
-                && f.hasPearl() && f.pearlSlot() >= 0
+        // Not gated on being grounded: the bot spends most of a fight in the
+        // air, and a pearl plus a wind charge work from there too - requiring
+        // onGround made the move nearly unreachable.
+        if (f.hasPearl() && f.pearlSlot() >= 0
                 && f.hasWindCharge() && f.windChargeSlot() >= 0
                 && f.targetValid()
                 && f.targetY() > f.selfY() - PEARL_UP_MAX_DROP

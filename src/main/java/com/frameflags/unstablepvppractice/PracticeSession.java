@@ -159,7 +159,11 @@ public final class PracticeSession {
             return;
         }
         if (!player.isAlive()) {
-            message(player, "You cannot start a match while dead.");
+            // Respawn instead of refusing: a dead player stuck on the death
+            // screen could never start a match, and the client retried every
+            // tick (chat spam plus constant world pausing).
+            server.execute(player::requestRespawn);
+            message(player, "Respawning you - start the match again.");
             return;
         }
 

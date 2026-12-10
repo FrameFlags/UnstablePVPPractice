@@ -1983,6 +1983,18 @@
               }
             }
           }
+        },
+        {
+          "slot": "inventory.21",
+          "item": "minecraft:netherite_axe",
+          "components": {
+            "minecraft:enchantments": {
+              "levels": {
+                "minecraft:sharpness": 5,
+                "minecraft:unbreaking": 3
+              }
+            }
+          }
         }
       ]
     },

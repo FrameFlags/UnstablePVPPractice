@@ -177,7 +177,7 @@ public final class MaceSolver {
         if (!f.onGround()
                 && f.fallDistance() >= MIN_FALL
                 && f.targetDistance() <= ELYTRA_SMASH_RANGE) {
-            return atTarget(f, MacePhase.SMASHING).selectMace().forward().build();
+            return smashAim(f).selectMace().forward().build();
         }
 
         // A far target the decision engine chose to chase: cruise on the wings
@@ -337,7 +337,7 @@ public final class MaceSolver {
         if (!f.onGround()
                 && f.fallDistance() >= MIN_FALL
                 && f.targetDistance() <= ELYTRA_SMASH_RANGE) {
-            return atTarget(f, MacePhase.SMASHING).selectMace().forward().build();
+            return smashAim(f).selectMace().forward().build();
         }
         // Rocketless chain: the wind charge opens the lift and a pearl at the
         // apex closes the horizontal gap. The wind burst must not be repeated
@@ -486,7 +486,7 @@ public final class MaceSolver {
             return MacePlan.builder(MacePhase.RECHAINING)
                     .cooldown(tier.cooldownTicks()).build();
         }
-        MacePlan.Builder plan = atTarget(f, MacePhase.SMASHING).selectMace().forward();
+        MacePlan.Builder plan = smashAim(f).selectMace().forward();
         if (ticks == 0) {
             if (f.gliding()) plan.stopGlide();
             if (f.elytraEquipped()) plan.unequip();
@@ -495,7 +495,7 @@ public final class MaceSolver {
     }
 
     private static MacePlan smashing(MaceFacts f, int ticks, MaceDifficulty tier) {
-        MacePlan.Builder plan = atTarget(f, MacePhase.SMASHING).selectMace().forward();
+        MacePlan.Builder plan = smashAim(f).selectMace().forward();
         // A swing into the target's hurt window is discarded by vanilla, and
         // this phase only queues one attack. Waiting a few ticks can still
         // land before the hold expires; swinging early cannot.
@@ -637,6 +637,13 @@ public final class MaceSolver {
     private static MacePlan.Builder atTarget(MaceFacts f, MacePhase phase) {
         return MacePlan.builder(phase)
                 .aim(f.targetX(), f.targetY(), f.targetZ());
+    }
+
+    private static MacePlan.Builder smashAim(MaceFacts f) {
+        // Aim at the hitbox centre, not the feet: the target moves during the
+        // fall and a ray to the feet leaves the box early.
+        return MacePlan.builder(MacePhase.SMASHING)
+                .aim(f.targetX(), f.targetY() + f.targetHeight() * 0.5, f.targetZ());
     }
 
     private static MacePlan.Builder climbAim(MaceFacts f, MacePhase phase) {

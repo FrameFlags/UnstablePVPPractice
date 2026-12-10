@@ -351,6 +351,17 @@ public final class MaceController {
             release(actuator);
             return;
         }
+        // A queued smash that did not land keeps the fall distance (a landed
+        // mace hit resets it). If the mace is recharged and the target is
+        // still inside reach, the latch must not waste the rest of the dive:
+        // one miss per phase was a silent smash killer.
+        if (phase == MacePhase.SMASHING
+                && attackQueuedThisPhase
+                && facts.fallDistance() >= MaceSolver.MIN_FALL
+                && facts.attackCooldown() >= MaceSolver.SMASH_MIN_CHARGE
+                && facts.targetReach() <= MaceSolver.SMASH_ATTACK_RANGE) {
+            attackQueuedThisPhase = false;
+        }
 
         MacePlan plan;
         try {

@@ -27,6 +27,8 @@ public final class UnstablePVPPracticeClient implements net.fabricmc.api.ClientM
      * death arrive never matters.
      */
     public static DefeatScreen pendingDefeatScreen;
+    /** Ticks spent at the title screen since the old world unloaded. */
+    private static int unloadedTicks;
     public static boolean pendingStart = false;
 
     /** Last arena the player picked, so the level list re-opens on it. */
@@ -69,16 +71,23 @@ public final class UnstablePVPPracticeClient implements net.fabricmc.api.ClientM
             }
 
             // Finish a map switch once the old world has fully unloaded.
-            if (pendingWorldLoad != null && client.world == null) {
-                String id = pendingWorldLoad;
-                pendingWorldLoad = null;
-                ContentData.ArenaDef arena = PracticeContent.arena(id);
-                if (arena != null) {
-                    // The previous world is fully closed here: renew the map
-                    // before opening it so no water or leftovers carry over.
-                    WorldTemplateManager.resetArenaWorld(arena);
-                    if (WorldTemplateManager.ensureArenaWorld(arena)) {
-                        WorldTemplateManager.loadArenaWorld(arena);
+            if (pendingWorldLoad != null) {
+                if (client.world != null) {
+                    unloadedTicks = 0;
+                } else if (++unloadedTicks > 5) {
+                    // A few ticks of grace after the world unloads so the
+                    // integrated server finishes flushing its save before the
+                    // files are renewed; kept pending until the load starts.
+                    String id = pendingWorldLoad;
+                    ContentData.ArenaDef arena = PracticeContent.arena(id);
+                    if (arena != null) {
+                        WorldTemplateManager.resetArenaWorld(arena);
+                        if (WorldTemplateManager.ensureArenaWorld(arena)) {
+                            WorldTemplateManager.loadArenaWorld(arena);
+                            pendingWorldLoad = null;
+                        }
+                    } else {
+                        pendingWorldLoad = null;
                     }
                 }
             }

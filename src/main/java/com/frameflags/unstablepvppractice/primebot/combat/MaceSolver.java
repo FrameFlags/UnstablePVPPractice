@@ -96,7 +96,8 @@ public final class MaceSolver {
     /** Extra climb aim above the bot, in blocks. */
     private static final double CLIMB_AIM_RISE = 20.0;
     /** Target must be this much higher before the pearl-up opener is worth it. */
-    private static final double PEARL_UP_MIN_RISE = 5.0;
+    /** The pearl opener also fires when the target is this far below. */
+    private static final double PEARL_UP_MAX_DROP = 2.0;
     /** Horizontal range of the pearl-up opener. */
     private static final double PEARL_UP_RANGE = 12.0;
     /** Aim point, in blocks above the bot, for the straight-up pearl. */
@@ -203,22 +204,19 @@ public final class MaceSolver {
         }
 
         double horizontal = f.targetHorizontalDistance();
-        if (f.onGround()
-                && elytraReady(f)
-                && horizontal >= BAND_MIN
-                && horizontal <= ELYTRA_TRIGGER_RANGE) {
-            return atTarget(f, MacePhase.EQUIPPING).build();
-        }
-
-        // Height opener when the target is above and both items are carried:
-        // pearl straight up, then a wind charge along the same aim. The pearl
-        // is caught on the way up and puts the bot above the target. One-shot:
-        // the cooldown keeps it from burning the whole pearl stack.
+        // Height opener FIRST: pearl straight up, then a wind charge on the
+        // same aim, so the bot is above the target and can dive onto it.
+        // It must run before the elytra trigger - a kit with wings satisfies
+        // that trigger every tick and would make this branch unreachable in
+        // exactly the kit where the human uses the move. Eligible when the
+        // target is not far below, not only far above: the point is to gain
+        // height for the slam. One-shot: the cooldown keeps it from burning
+        // the whole pearl stack.
         if (f.onGround()
                 && f.hasPearl() && f.pearlSlot() >= 0
                 && f.hasWindCharge() && f.windChargeSlot() >= 0
                 && f.targetValid()
-                && f.targetY() > f.selfY() + PEARL_UP_MIN_RISE
+                && f.targetY() > f.selfY() - PEARL_UP_MAX_DROP
                 && horizontal <= PEARL_UP_RANGE) {
             return MacePlan.builder(MacePhase.IDLE)
                     .pearl()
@@ -226,6 +224,12 @@ public final class MaceSolver {
                     .aim(f.selfX(), f.selfY() + PEARL_UP_AIM_RISE, f.selfZ())
                     .cooldown(PEARL_UP_COOLDOWN)
                     .build();
+        }
+        if (f.onGround()
+                && elytraReady(f)
+                && horizontal >= BAND_MIN
+                && horizontal <= ELYTRA_TRIGGER_RANGE) {
+            return atTarget(f, MacePhase.EQUIPPING).build();
         }
 
         if (f.onGround()

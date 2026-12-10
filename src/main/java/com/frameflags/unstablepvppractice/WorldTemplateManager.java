@@ -92,6 +92,15 @@ public final class WorldTemplateManager {
                 LOGGER.warn("[UVPP] Could not renew {}: {}", path, e.toString());
             }
         }
+        // Invalidate only the mod's own saved match state (PracticeSessionStore)
+        // instead of wiping data/: unrelated world saved data must survive.
+        for (String file : new String[]{"unstablepvppractice.dat", "unstablepvppractice.dat_old"}) {
+            try {
+                Files.deleteIfExists(targetDir.resolve("data").resolve(file));
+            } catch (Exception e) {
+                LOGGER.warn("[UVPP] Could not delete data/{}: {}", file, e.toString());
+            }
+        }
         LOGGER.info("[UVPP] Renewed arena world {}", arena.save_name);
     }
 

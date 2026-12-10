@@ -149,8 +149,10 @@ public final class PracticeSession {
             return;
         }
         if (PracticeSessionStore.get(server).get(player.getUuid()) != null) {
-            message(player, "You have a saved paused match. Rejoin its world to resume or stop it first.");
-            return;
+            // Play always creates a new game: discard the saved paused
+            // session instead of blocking (and spamming) forever.
+            PracticeSessionStore.get(server).remove(player.getUuid());
+            message(player, "Discarded the saved paused match - starting fresh.");
         }
         if (!SESSIONS.isEmpty()) {
             message(player, "Another match is already running in this world.");

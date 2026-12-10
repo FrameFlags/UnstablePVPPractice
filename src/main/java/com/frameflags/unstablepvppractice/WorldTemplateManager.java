@@ -75,7 +75,7 @@ public final class WorldTemplateManager {
         }
         Path targetDir = MinecraftClient.getInstance().getLevelStorage()
                 .getSavesDirectory().resolve(arena.save_name);
-        for (String dir : new String[]{"region", "entities", "poi"}) {
+        for (String dir : new String[]{"region", "entities", "poi", "playerdata", "advancements", "stats"}) {
             Path path = targetDir.resolve(dir);
             if (!Files.isDirectory(path)) {
                 continue;

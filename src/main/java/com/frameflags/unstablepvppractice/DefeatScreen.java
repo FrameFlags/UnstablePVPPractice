@@ -60,7 +60,7 @@ public final class DefeatScreen extends Screen {
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         super.render(context, mouseX, mouseY, delta);
         int centerX = this.width / 2;
-        context.drawCenteredTextWithShadow(this.textRenderer, Text.literal("DEFEAT"),
+        context.drawCenteredTextWithShadow(this.textRenderer, Text.literal("YOU DIED"),
                 centerX, this.height / 2 - 52, 0xFF5555);
         context.drawCenteredTextWithShadow(this.textRenderer,
                 Text.literal("Survived " + PracticeUi.time(ticks)

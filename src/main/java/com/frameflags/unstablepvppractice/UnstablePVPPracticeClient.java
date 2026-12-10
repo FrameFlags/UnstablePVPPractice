@@ -20,6 +20,12 @@ public final class UnstablePVPPracticeClient implements net.fabricmc.api.ClientM
     public static String pendingKitId = null;
     public static int pendingBots = PracticeSession.DEFAULT_BOTS;
     public static String pendingDifficulty = "expert";
+    /**
+     * The defeat screen to show instead of vanilla's death screen. Kept while
+     * either screen is on display so the order in which the payload and the
+     * death arrive never matters.
+     */
+    public static DefeatScreen pendingDefeatScreen;
     public static boolean pendingStart = false;
 
     /** Last arena the player picked, so the level list re-opens on it. */
@@ -51,6 +57,16 @@ public final class UnstablePVPPracticeClient implements net.fabricmc.api.ClientM
                 }
             }
 
+            // The practice defeat screen replaces vanilla's respawn/title
+            // screen; pending stays while the defeat screen is open so a late
+            // death screen is still replaced.
+            var current = client.currentScreen;
+            if (current instanceof DeathScreen && pendingDefeatScreen != null) {
+                client.setScreen(pendingDefeatScreen);
+            } else if (!(current instanceof DefeatScreen)) {
+                pendingDefeatScreen = null;
+            }
+
             // Finish a map switch once the old world has fully unloaded.
             if (pendingWorldLoad != null && client.world == null) {
                 String id = pendingWorldLoad;
@@ -80,9 +96,11 @@ public final class UnstablePVPPracticeClient implements net.fabricmc.api.ClientM
         });
 
         ClientPlayNetworking.registerGlobalReceiver(PracticeNetworking.DefeatPayload.ID,
-                (payload, context) -> context.client().execute(() ->
-                        context.client().setScreen(new DefeatScreen(
-                                payload.arenaId(), payload.kitId(), payload.ticks(), pendingBots))));
+                (payload, context) -> context.client().execute(() -> {
+                    pendingDefeatScreen = new DefeatScreen(
+                            payload.arenaId(), payload.kitId(), payload.ticks(), pendingBots);
+                    context.client().setScreen(pendingDefeatScreen);
+                }));
 
         ClientPlayNetworking.registerGlobalReceiver(PracticeNetworking.StatusPayload.ID,
                 (payload, context) -> context.client().execute(() -> {

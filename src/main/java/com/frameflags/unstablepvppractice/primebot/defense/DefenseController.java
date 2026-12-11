@@ -622,7 +622,12 @@ public final class DefenseController {
      */
     private void tryBuffSplash(ServerPlayerEntity self, PrimeBotActuator actuator,
                                double threatDistance) {
+        // Never buff the opponent: the splash burst covers everything within
+        // ~4 blocks, so a buff thrown while the enemy is on top of the bot
+        // hands them strength/swiftness too (the user saw potions "thrown at
+        // him" when above a bot). Skip while they are inside the burst.
         if (consumeCooldownTicks > 0 || isUsingConsumable(self)
+                || threatDistance < SPLASH_SAFE_RADIUS
                 || threatDistance > BUFF_THREAT_RANGE) {
             return;
         }
@@ -640,6 +645,9 @@ public final class DefenseController {
             consumeCooldownTicks = DefenseRhythm.EAT_COOLDOWN_TICKS;
         }
     }
+
+    /** Minimum enemy distance for a buff splash: outside the ~4 block burst. */
+    private static final double SPLASH_SAFE_RADIUS = 5.0;
 
     /** Main-inventory slot with a strength/swiftness splash the bot lacks, or -1. */
     private static int findBuffSplashSlot(ServerPlayerEntity self) {

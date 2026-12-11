@@ -19,7 +19,10 @@ public final class MaceSolver {
     /** Vanilla {@code MaceItem.shouldDealAdditionalDamage} floor. */
     public static final double MIN_FALL = 1.5;
     /** Wind charge alone cannot open from farther than this. */
-    public static final double GROUND_TRIGGER_RANGE = 7.0;
+    // Wider so the lift actually fires in fights: recorded episodes showed the
+    // bot holding a wind charge for a single tick because the target was
+    // rarely inside the old 7-block gate at a moment it stood on the ground.
+    public static final double GROUND_TRIGGER_RANGE = 12.0;
 
     /** Minimum upward velocity after a Wind Burst smash to hold the bounce. */
     public static final double WIND_BURST_BOUNCE_VELOCITY = 0.3;

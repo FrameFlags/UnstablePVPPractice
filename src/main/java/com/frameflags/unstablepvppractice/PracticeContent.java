@@ -104,7 +104,7 @@ public final class PracticeContent {
 
     /** PrimeBot difficulty profiles offered in Match Setup, easiest first. */
     public static final List<String> DIFFICULTIES =
-            List.of("novice", "intermediate", "expert", "master");
+            List.of("novice", "intermediate", "expert", "master", "apex");
 
     public static boolean isValidDifficulty(String id) {
         return id != null && DIFFICULTIES.contains(id);

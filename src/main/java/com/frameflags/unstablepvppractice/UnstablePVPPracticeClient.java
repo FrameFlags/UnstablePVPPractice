@@ -20,7 +20,7 @@ public final class UnstablePVPPracticeClient implements net.fabricmc.api.ClientM
     public static String pendingArenaId = null;
     public static String pendingKitId = null;
     public static int pendingBots = PracticeSession.DEFAULT_BOTS;
-    public static String pendingDifficulty = "expert";
+    public static String pendingDifficulty = "apex";
     /**
      * The defeat screen to show instead of vanilla's death screen. Kept while
      * either screen is on display so the order in which the payload and the

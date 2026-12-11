@@ -189,6 +189,10 @@ public final class TuningRegistry {
                 "expert", duelist, new HumanizationSettings(2.0, 1, 0.02, 0.02)));
         profiles.put("master", new BotProfile(
                 "master", masterDuelist, new HumanizationSettings(0.4, 0, 0.0, 0.0)));
+        // APEX is the top tier: perfect humanization, so the mace difficulty
+        // resolves to PERFECT and every mechanism runs at full precision.
+        profiles.put("apex", new BotProfile(
+                "apex", masterDuelist, HumanizationSettings.PERFECT));
 
         Map<String, KitDefinition> kits = new LinkedHashMap<>();
         kits.put("none", KitDefinition.none());

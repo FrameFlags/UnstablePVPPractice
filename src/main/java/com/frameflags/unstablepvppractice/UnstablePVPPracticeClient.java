@@ -18,7 +18,7 @@ public final class UnstablePVPPracticeClient implements net.fabricmc.api.ClientM
 
     // Pending match: stored when Start Match is clicked without a loaded world.
     public static String pendingArenaId = null;
-    public static String pendingKitId = null;
+    public static String pendingKitId = "elytra_mace";
     public static int pendingBots = PracticeSession.DEFAULT_BOTS;
     public static String pendingDifficulty = "apex";
     /**

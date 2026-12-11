@@ -48,7 +48,7 @@ public final class PrimeBotAdapter {
 
         TuningRegistry registry = TuningRegistry.active();
         BotProfile base = registry.profile(difficulty)
-                .orElseGet(() -> registry.profile("expert")
+                .orElseGet(() -> registry.profile("apex")
                         .orElseGet(() -> registry.profile("default").orElse(null)));
         com.frameflags.unstablepvppractice.primebot.tuning.KitDefinition primeKit =
                 registry.kit("none").orElse(null);

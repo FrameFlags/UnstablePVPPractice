@@ -229,18 +229,26 @@ public final class MaceSolver {
                     .cooldown(PEARL_UP_COOLDOWN)
                     .build();
         }
+        // Wind-charge lift, before the elytra trigger: jump and fire the
+        // charge straight down at the feet. Recordings showed bots holding a
+        // wind charge for a single tick in a whole fight - the elytra trigger
+        // always won first, so the charge never fired.
+        if (f.onGround()
+                && f.hasWindCharge()
+                && f.windChargeSlot() >= 0
+                && horizontal <= GROUND_TRIGGER_RANGE) {
+            return MacePlan.builder(MacePhase.LAUNCHING)
+                    .jump()
+                    .windCharge()
+                    .aim(f.selfX(), f.selfY() - 10.0, f.selfZ())
+                    .build();
+        }
+
         if (f.onGround()
                 && elytraReady(f)
                 && horizontal >= BAND_MIN
                 && horizontal <= ELYTRA_TRIGGER_RANGE) {
             return atTarget(f, MacePhase.EQUIPPING).build();
-        }
-
-        if (f.onGround()
-                && f.hasWindCharge()
-                && f.windChargeSlot() >= 0
-                && horizontal <= GROUND_TRIGGER_RANGE) {
-            return atTarget(f, MacePhase.LAUNCHING).build();
         }
 
         return MacePlan.IDLE;

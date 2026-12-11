@@ -20,6 +20,12 @@ public final class MaceSolver {
     public static final double MIN_FALL = 1.5;
     /** Wind charge alone cannot open from farther than this. */
     public static final double GROUND_TRIGGER_RANGE = 7.0;
+
+    /** Minimum upward velocity after a Wind Burst smash to hold the bounce. */
+    public static final double WIND_BURST_BOUNCE_VELOCITY = 0.3;
+
+    /** Safety ceiling on ticks spent rising in {@link MacePhase#BOUNCING}. */
+    private static final int BOUNCE_MAX_TICKS = 30;
     /** A ground launch that stays airborne longer than this is a failure. */
     public static final int GROUND_MAX_AIRBORNE = 80;
     /** A ground launch that never reaches a smash gets this cooldown. */
@@ -175,6 +181,7 @@ public final class MaceSolver {
             case DIVING -> diving(facts, ticks, tier);
             case UNEQUIPPING -> unequipping(facts, ticks, tier);
             case SMASHING -> smashing(facts, ticks, tier);
+            case BOUNCING -> bouncing(facts, ticks, tier);
             case RECOVERY -> recovery(facts, ticks, tier);
             case RECHAINING -> rechain(facts, tier, rechainRoll);
         };
@@ -534,6 +541,13 @@ public final class MaceSolver {
         if (f.onGround()) {
             return MacePlan.builder(MacePhase.RECHAINING).build();
         }
+        // Wind Burst launches the bot upward right after a smash: hold the
+        // bounce with the mace out and the wings off until the apex, then
+        // chain another slam instead of falling into the ground backoff.
+        if (f.selfVelocityY() > WIND_BURST_BOUNCE_VELOCITY) {
+            return atTarget(f, MacePhase.BOUNCING)
+                    .selectMace().forward().cooldown(0).build();
+        }
         if (!f.onGround()
                 && !f.gliding()
                 && !f.slowFalling()
@@ -565,6 +579,30 @@ public final class MaceSolver {
             }
         }
         return plan.build();
+    }
+
+    private static MacePlan bouncing(MaceFacts f, int ticks, MaceDifficulty tier) {
+        if (f.onGround()) {
+            return MacePlan.builder(MacePhase.RECHAINING).build();
+        }
+        if (ticks < BOUNCE_MAX_TICKS && f.selfVelocityY() > 0.0) {
+            MacePlan.Builder hold = atTarget(f, MacePhase.BOUNCING)
+                    .selectMace().forward().cooldown(0);
+            if (f.gliding()) {
+                hold.stopGlide();
+            }
+            if (f.elytraEquipped()) {
+                hold.unequip();
+            }
+            return hold.build();
+        }
+        if (elytraReady(f)) {
+            return atTarget(f, MacePhase.EQUIPPING).equip().cooldown(0).build();
+        }
+        if (f.fallDistance() >= MIN_FALL && f.targetDistance() <= ELYTRA_SMASH_RANGE) {
+            return atTarget(f, MacePhase.SMASHING).selectMace().forward().cooldown(0).build();
+        }
+        return atTarget(f, MacePhase.CLIMBING).selectMace().forward().cooldown(0).build();
     }
 
     private static MacePlan recovery(MaceFacts f, int ticks, MaceDifficulty tier) {

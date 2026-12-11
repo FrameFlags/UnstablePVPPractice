@@ -32,6 +32,8 @@ public enum MacePhase {
     UNEQUIPPING,
     /** Select the mace and swing inside vanilla reach while falling. */
     SMASHING,
+    /** Hold a Wind Burst bounce to its apex before re-equipping or rechaining. */
+    BOUNCING,
     /** Redeploy the wings after a miss, a dodge, or a landed hit. */
     RECOVERY,
     /** Cooldown and the per-difficulty rechain roll. */
@@ -58,6 +60,7 @@ public enum MacePhase {
                 || this == DIVING
                 || this == UNEQUIPPING
                 || this == SMASHING
+                || this == BOUNCING
                 || this == RECOVERY;
     }
 }

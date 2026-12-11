@@ -327,7 +327,8 @@ public final class MaceController {
             episodePhaseTicks[phase.ordinal()]++;
             episodeTotalTicks++;
             if (phase == MacePhase.CLIMBING || phase == MacePhase.DIVING
-                    || phase == MacePhase.UNEQUIPPING || phase == MacePhase.SMASHING) {
+                    || phase == MacePhase.UNEQUIPPING || phase == MacePhase.SMASHING
+                    || phase == MacePhase.BOUNCING) {
                 episodeCommitTicks++;
             }
         }
@@ -557,7 +558,8 @@ public final class MaceController {
      */
     public void onFallReset() {
         fallResets++;
-        if (phase == MacePhase.SMASHING || phase == MacePhase.RECOVERY) {
+        if (phase == MacePhase.SMASHING || phase == MacePhase.BOUNCING
+                || phase == MacePhase.RECOVERY) {
             smashes++;
         }
     }

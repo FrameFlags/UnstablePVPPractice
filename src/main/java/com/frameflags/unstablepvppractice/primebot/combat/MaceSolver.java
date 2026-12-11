@@ -521,6 +521,11 @@ public final class MaceSolver {
         // land before the hold expires; swinging early cannot.
         boolean windowOpen = DamageWindowSolver.windowOpen(f.targetRegenTicks());
         boolean charged = f.attackCooldown() >= SMASH_MIN_CHARGE;
+        // Landed: the smash is over - the swing must never fire after the
+        // fall has ended or the slam bonus is gone and the hit is a residue.
+        if (f.onGround()) {
+            return MacePlan.builder(MacePhase.RECHAINING).build();
+        }
         if (!f.onGround()
                 && !f.gliding()
                 && !f.slowFalling()

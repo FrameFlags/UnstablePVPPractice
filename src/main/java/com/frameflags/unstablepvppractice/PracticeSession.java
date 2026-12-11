@@ -504,6 +504,13 @@ public final class PracticeSession {
         if (player == null) {
             return;
         }
+        if (!player.isAlive()) {
+            // Join while dead (left on the death screen): respawn immediately
+            // so the player never lands in the arena dead, and never resume a
+            // stored match on top of it.
+            player.getServer().execute(player::requestRespawn);
+            return;
+        }
         MinecraftServer server = player.getServer();
         if (server == null) {
             return;

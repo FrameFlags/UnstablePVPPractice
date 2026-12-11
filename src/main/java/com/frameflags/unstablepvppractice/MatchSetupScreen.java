@@ -126,6 +126,7 @@ public final class MatchSetupScreen extends Screen {
         UnstablePVPPracticeClient.pendingKitId = kitId;
         UnstablePVPPracticeClient.pendingBots = bots;
         UnstablePVPPracticeClient.pendingDifficulty = difficulty;
+        ClientPrefs.save(kitId, bots, difficulty);
 
         ContentData.ArenaDef arena = PracticeContent.arena(arenaId);
         if (arena == null) {

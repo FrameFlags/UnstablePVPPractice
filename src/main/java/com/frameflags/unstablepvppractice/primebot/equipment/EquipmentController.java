@@ -71,10 +71,11 @@ public final class EquipmentController {
                 defenseLocksMainhand, maceEngaged, pearlActive);
         GoalType winner = decision.isEmpty() ? GoalType.IDLE : decision.winner();
         // Utility wear (an elytra) is kept only while it is doing its job:
-        // gliding, or during a mace dive that may start one. On the ground the
-        // chest slot is a normal armor upgrade again, so a bot that landed
-        // still wearing its dive elytra puts the chestplate back on.
-        boolean keepUtilityWear = self.isFallFlying() || maceEngaged;
+        // gliding, or airborne during a mace dive that may start one. Once the
+        // bot stands on the ground the chest slot is a normal armor upgrade
+        // again, so it puts the chestplate back on even mid-episode.
+        boolean keepUtilityWear = self.isFallFlying()
+                || (maceEngaged && !self.isOnGround());
         EquipmentPlan plan = EquipmentSolver.solve(inventory, winner, mainhandLocked, keepUtilityWear);
 
         // Empty-hand guard (E1): an empty selected cell is never acceptable

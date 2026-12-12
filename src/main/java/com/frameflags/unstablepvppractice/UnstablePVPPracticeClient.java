@@ -156,7 +156,10 @@ public final class UnstablePVPPracticeClient implements net.fabricmc.api.ClientM
             ClientPlayNetworking.send(new PracticeNetworking.StopMatchPayload());
             status = null;
             pendingWorldLoad = arenaId;
-            client.disconnect();
+            // Never disconnect inline from a tick or button handler: the
+            // integrated server shutdown can deadlock the calling thread.
+            // The client task queue runs it at a safe point instead.
+            client.execute(client::disconnect);
             return;
         }
         ContentData.ArenaDef arena = PracticeContent.arena(arenaId);

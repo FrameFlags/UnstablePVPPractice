@@ -34,7 +34,7 @@ public final class PracticeMenuScreen extends Screen {
 
         if (won) {
             this.addDrawableChild(USPButton.primary(centerX - 110, y, 220, 26,
-                    Text.literal("Play Again"), button -> playAgain()));
+                    Text.literal("Restart"), button -> playAgain()));
             this.addDrawableChild(USPButton.secondary(centerX - 110, y + 32, 220, 20,
                     Text.literal("Return to Lobby"), button -> stopMatch()));
             this.addDrawableChild(USPButton.secondary(centerX - 110, y + 62, 220, 20,
@@ -80,13 +80,14 @@ public final class PracticeMenuScreen extends Screen {
         if (status == null) {
             return;
         }
-        ClientPlayNetworking.send(new PracticeNetworking.StopMatchPayload());
-        ClientPlayNetworking.send(new PracticeNetworking.StartMatchPayload(
-                status.arenaId(), status.kitId(), Math.max(1, status.total()),
-                status.difficulty()));
-        UnstablePVPPracticeClient.pendingDifficulty = status.difficulty();
+        // World-level restart: the old world is deleted and recreated, so
+        // every block and item is reset, not just the inventory.
+        UnstablePVPPracticeClient.restartWorld(
+                status.arenaId(), status.kitId(), Math.max(1, status.total()), status.difficulty());
         UnstablePVPPracticeClient.status = null;
-        closeToGame();
+        if (this.client != null) {
+            this.client.setScreen(null);
+        }
     }
 
     private void closeToGame() {

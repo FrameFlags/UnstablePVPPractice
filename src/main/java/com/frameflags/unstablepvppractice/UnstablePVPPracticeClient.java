@@ -127,4 +127,35 @@ public final class UnstablePVPPracticeClient implements net.fabricmc.api.ClientM
                     }
                 }));
     }
+
+    /**
+     * Full match restart: leaves the current world, lets the tick pump delete
+     * and re-extract the arena world, rejoins it and auto-starts the same
+     * match. Blocks, entities and items all come back fresh.
+     */
+    public static void restartWorld(String arenaId, String kitId, int bots, String difficulty) {
+        if (arenaId == null || kitId == null) {
+            return;
+        }
+        MinecraftClient client = MinecraftClient.getInstance();
+        pendingArenaId = arenaId;
+        pendingKitId = kitId;
+        pendingBots = Math.max(1, bots);
+        if (difficulty != null) {
+            pendingDifficulty = difficulty;
+        }
+        pendingStart = true;
+        if (client.world != null && client.player != null) {
+            pendingWorldLoad = arenaId;
+            client.disconnect();
+            return;
+        }
+        ContentData.ArenaDef arena = PracticeContent.arena(arenaId);
+        if (arena != null) {
+            WorldTemplateManager.resetArenaWorld(arena);
+            if (WorldTemplateManager.ensureArenaWorld(arena)) {
+                WorldTemplateManager.loadArenaWorld(arena);
+            }
+        }
+    }
 }

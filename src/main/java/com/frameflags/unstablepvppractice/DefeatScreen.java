@@ -28,9 +28,9 @@ public final class DefeatScreen extends Screen {
         int y = this.height / 2 + 4;
 
         this.addDrawableChild(USPButton.primary(centerX - 110, y, 220, 26,
-                Text.literal("Retry"), button -> retry()));
+                Text.literal("Restart"), button -> restart()));
         this.addDrawableChild(USPButton.secondary(centerX - 110, y + 32, 220, 24,
-                Text.literal("Play Levels"), button -> {
+                Text.literal("To Lobby"), button -> {
                     if (this.client != null) {
                         this.client.setScreen(new PlayLevelsScreen());
                     }
@@ -43,17 +43,15 @@ public final class DefeatScreen extends Screen {
                 }));
     }
 
-    private void retry() {
+    private void restart() {
         if (this.client == null) {
             return;
         }
-        if (this.client.world != null && this.client.player != null) {
-            ClientPlayNetworking.send(new PracticeNetworking.StartMatchPayload(
-                    arenaId, kitId, bots, UnstablePVPPracticeClient.pendingDifficulty));
-            this.client.setScreen(null);
-        } else {
-            this.client.setScreen(new MatchSetupScreen(arenaId));
-        }
+        // A real restart: leave the world, delete and recreate it, rejoin and
+        // auto-start - never start again inside the used world.
+        UnstablePVPPracticeClient.restartWorld(
+                arenaId, kitId, bots, UnstablePVPPracticeClient.pendingDifficulty);
+        this.client.setScreen(null);
     }
 
     @Override

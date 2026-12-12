@@ -45,7 +45,7 @@ jobs:
           java: ${{ matrix.java }}
           fabric-api: ${{ matrix.api }}
           cache-mc: "false"
-          headlessmc-command: '--jvm "-DMcRuntimeGameTest=false"'
+          headlessmc-command: '--jvm "-DMcRuntimeGameTest=false -Duvpp.selftest.restart=true"'
       - name: Assert behavior marker
         shell: bash
         run: |
@@ -72,6 +72,11 @@ jobs:
           else
             grep -q "UVPP_TEST_RESULT: PASS product=true variant=1.21.1-fabric" /tmp/tail_log.txt
             echo "PASS: mod loaded and marker emitted"
+            # Real gameplay leg: the self-test opens the arena world, issues
+            # the same restart the button does, and must join the renewed
+            # world again.
+            grep -q "SELFTEST: PASS restart rejoined" /tmp/tail_log.txt
+            echo "PASS: restart round-trip completed in gameplay"
           fi
       - uses: actions/upload-artifact@v4
         if: always()

@@ -33,6 +33,7 @@ public final class UnstablePVPPracticeClient implements net.fabricmc.api.ClientM
     public static DefeatScreen pendingDefeatScreen;
     /** Ticks spent at the title screen since the old world unloaded. */
     private static int unloadedTicks;
+    private static int waitedTicks;
     public static boolean pendingStart = false;
 
     /** Last arena the player picked, so the level list re-opens on it. */
@@ -75,36 +76,26 @@ public final class UnstablePVPPracticeClient implements net.fabricmc.api.ClientM
                 pendingDefeatScreen = null;
             }
 
-            // Finish a map switch once the old world has fully unloaded.
+            // Finish a map switch once the old world AND its integrated
+            // server are fully gone. Deleting the save while the server is
+            // still flushing it silently resurrects the old round (or leaves
+            // a half-deleted world), so the wait is on the server, not ticks.
             if (pendingWorldLoad != null) {
-                if (client.world != null) {
+                if (client.world != null || client.getServer() != null) {
                     unloadedTicks = 0;
+                    waitedTicks++;
+                    if (waitedTicks > 600) {
+                        LOGGER.warn("[UVPP] World unload taking too long - renewing anyway");
+                        waitedTicks = 0;
+                        renewPendingWorld(client);
+                    }
                 } else if (++unloadedTicks > 5) {
-                    // A few ticks of grace after the world unloads so the
-                    // integrated server finishes flushing its save before the
-                    // files are renewed; kept pending until the load starts.
-                    String id = pendingWorldLoad;
-                    pendingWorldLoad = null;
-                    ContentData.ArenaDef arena = PracticeContent.arena(id);
-                    if (arena == null) {
-                        return;
-                    }
-                    // A failure here must never leave the player on a black
-                    // screen: log it, drop the pending start, show the title.
-                    try {
-                        WorldTemplateManager.resetArenaWorld(arena);
-                        if (!WorldTemplateManager.ensureArenaWorld(arena)) {
-                            LOGGER.warn("[UVPP] Could not prepare arena world {}", id);
-                        } else {
-                            WorldTemplateManager.loadArenaWorld(arena);
-                        }
-                    } catch (RuntimeException e) {
-                        LOGGER.error("[UVPP] Restart of arena world {} failed", id, e);
-                        pendingStart = false;
-                        client.setScreen(new net.minecraft.client.gui.screen.TitleScreen());
-                    }
+                    waitedTicks = 0;
+                    renewPendingWorld(client);
                 }
             }
+
+            tickSelfTest(client);
         });
 
         // Auto-start a pending match once the practice world finishes loading.
@@ -169,6 +160,91 @@ public final class UnstablePVPPracticeClient implements net.fabricmc.api.ClientM
             if (WorldTemplateManager.ensureArenaWorld(arena)) {
                 WorldTemplateManager.loadArenaWorld(arena);
             }
+        }
+    }
+
+    /** Deletes, re-extracts and loads the pending arena world, once. */
+    private static void renewPendingWorld(MinecraftClient client) {
+        String id = pendingWorldLoad;
+        pendingWorldLoad = null;
+        ContentData.ArenaDef arena = PracticeContent.arena(id);
+        if (arena == null) {
+            return;
+        }
+        // A failure here must never leave the player on a black screen:
+        // log it, drop the pending start, show the title screen.
+        try {
+            WorldTemplateManager.resetArenaWorld(arena);
+            if (!WorldTemplateManager.ensureArenaWorld(arena)) {
+                LOGGER.warn("[UVPP] Could not prepare arena world {}", id);
+                pendingStart = false;
+                client.setScreen(new net.minecraft.client.gui.screen.TitleScreen());
+            } else {
+                WorldTemplateManager.loadArenaWorld(arena);
+            }
+        } catch (RuntimeException e) {
+            LOGGER.error("[UVPP] Restart of arena world {} failed", id, e);
+            pendingStart = false;
+            client.setScreen(new net.minecraft.client.gui.screen.TitleScreen());
+        }
+    }
+
+    // ── Headless self-test (CI only) ────────────────────────────────────
+    // Enabled with -Duvpp.selftest.restart=true: opens the first arena,
+    // issues the same restart the Restart button does, and logs PASS once
+    // the renewed world has been joined again. Never active in normal play.
+
+    private static final boolean SELFTEST_RESTART = Boolean.getBoolean("uvpp.selftest.restart");
+    /** 0 open world, 1 first join, 2 restart issued, 3 wait rejoin, 4 done. */
+    private static int selftestStage;
+    private static int selftestTicks;
+
+    private static void tickSelfTest(MinecraftClient client) {
+        if (!SELFTEST_RESTART || selftestStage >= 4) {
+            return;
+        }
+        selftestTicks++;
+        switch (selftestStage) {
+            case 0 -> {
+                if (selftestTicks > 60 && !PracticeContent.arenas().isEmpty()) {
+                    String id = PracticeContent.arenas().get(0).id;
+                    LOGGER.info("[UVPP] SELFTEST: opening arena {}", id);
+                    restartWorld(id, "elytra_mace", 2, pendingDifficulty);
+                    selftestStage = 1;
+                    selftestTicks = 0;
+                }
+            }
+            case 1 -> {
+                if (client.world != null && client.player != null) {
+                    if (selftestTicks > 200 && !PracticeContent.arenas().isEmpty()) {
+                        String id = PracticeContent.arenas().get(0).id;
+                        LOGGER.info("[UVPP] SELFTEST: issuing restart");
+                        restartWorld(id, "elytra_mace", 2, pendingDifficulty);
+                        selftestStage = 2;
+                        selftestTicks = 0;
+                    }
+                } else {
+                    selftestTicks = 0;
+                }
+            }
+            case 2 -> {
+                if (client.world == null && client.getServer() == null) {
+                    selftestStage = 3;
+                    selftestTicks = 0;
+                }
+            }
+            case 3 -> {
+                if (client.world != null && client.player != null && selftestTicks > 20) {
+                    LOGGER.info("[UVPP] SELFTEST: PASS restart rejoined");
+                    selftestStage = 4;
+                }
+            }
+            default -> {
+            }
+        }
+        if (selftestTicks > 2400 && selftestStage < 4) {
+            LOGGER.error("[UVPP] SELFTEST: FAIL timeout at stage {}", selftestStage);
+            selftestStage = 4;
         }
     }
 }

@@ -14,6 +14,9 @@ import org.lwjgl.glfw.GLFW;
 
 @Environment(EnvType.CLIENT)
 public final class UnstablePVPPracticeClient implements net.fabricmc.api.ClientModInitializer {
+
+    private static final org.slf4j.Logger LOGGER =
+            org.slf4j.LoggerFactory.getLogger("uvpp");
     /** Set by the "Vanilla Worlds" escape hatch so the mixin lets SelectWorldScreen open. */
     public static boolean allowWorldSelect = false;
 
@@ -84,7 +87,7 @@ public final class UnstablePVPPracticeClient implements net.fabricmc.api.ClientM
                     pendingWorldLoad = null;
                     ContentData.ArenaDef arena = PracticeContent.arena(id);
                     if (arena == null) {
-                        continue;
+                        return;
                     }
                     // A failure here must never leave the player on a black
                     // screen: log it, drop the pending start, show the title.

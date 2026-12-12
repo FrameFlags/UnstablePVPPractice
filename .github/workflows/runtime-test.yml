@@ -36,6 +36,7 @@ jobs:
       - name: Refresh apt index (runner mirror can be stale)
         run: sudo apt-get update
       - name: Launch Minecraft ${{ matrix.mc }} (${{ matrix.loader }})
+        timeout-minutes: 12
         uses: headlesshq/mc-runtime-test@5.0.0
         with:
           mc: ${{ matrix.mc }}
@@ -47,6 +48,7 @@ jobs:
           cache-mc: "false"
           headlessmc-command: '--jvm "-DMcRuntimeGameTest=false -Duvpp.selftest.restart=true"'
       - name: Assert behavior marker
+        if: always()
         shell: bash
         run: |
           LOG=$(find . -name latest.log -print 2>/dev/null | head -1)

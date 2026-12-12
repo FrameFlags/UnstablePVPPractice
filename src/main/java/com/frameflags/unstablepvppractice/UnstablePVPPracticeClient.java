@@ -210,6 +210,7 @@ public final class UnstablePVPPracticeClient implements net.fabricmc.api.ClientM
                     String id = PracticeContent.arenas().iterator().next().id;
                     LOGGER.info("[UVPP] SELFTEST: opening arena {}", id);
                     restartWorld(id, "elytra_mace", 2, pendingDifficulty);
+                    pendingStart = false;
                     selftestStage = 1;
                     selftestTicks = 0;
                 }
@@ -220,6 +221,7 @@ public final class UnstablePVPPracticeClient implements net.fabricmc.api.ClientM
                         String id = PracticeContent.arenas().iterator().next().id;
                         LOGGER.info("[UVPP] SELFTEST: issuing restart");
                         restartWorld(id, "elytra_mace", 2, pendingDifficulty);
+                        pendingStart = false;
                         selftestStage = 2;
                         selftestTicks = 0;
                     }

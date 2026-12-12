@@ -115,8 +115,12 @@ public final class PrimeBotCommand {
     }
 
     private static LiteralArgumentBuilder<ServerCommandSource> tree(String root) {
+        // Any player can use the bot commands in their own singleplayer
+        // world (a normal world has cheats off, so the old level-2 gate made
+        // /pb unusable there). Dedicated servers keep the op requirement.
         return literal(root)
-                .requires(source -> source.hasPermissionLevel(2))
+                .requires(source -> source.hasPermissionLevel(2)
+                        || !source.getServer().isDedicated())
 
                 // /primebot spawn <name> [profile] [kit]
                 // /primebot spawn <name> bot <template>

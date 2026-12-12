@@ -176,6 +176,9 @@ public final class UnstablePVPPracticeClient implements net.fabricmc.api.ClientM
             ClientPlayNetworking.send(new PracticeNetworking.StopMatchPayload());
             status = null;
             pendingWorldLoad = arenaId;
+            // Show the title screen BEFORE leaving: whatever the disconnect
+            // does, the last frame can never be a black void.
+            client.setScreen(new net.minecraft.client.gui.screen.TitleScreen());
             // Give the server time to process the stop (bot teardown is heavy)
             // before the disconnect, and never disconnect inline from a tick
             // or button handler - the shutdown can deadlock the caller.

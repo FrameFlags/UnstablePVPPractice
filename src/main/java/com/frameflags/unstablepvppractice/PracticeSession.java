@@ -159,10 +159,15 @@ public final class PracticeSession {
             return;
         }
         if (!player.isAlive()) {
-            // Respawn instead of refusing: a dead player stuck on the death
-            // screen could never start a match, and the client retried every
-            // tick (chat spam plus constant world pausing).
-            server.execute(player::requestRespawn);
+            // Respawn through the player manager - the same call the vanilla
+            // Respawn button triggers. requestRespawn alone left the death
+            // screen up, so the client retried every tick (chat spam plus
+            // constant world pausing).
+            server.execute(() -> {
+                if (!player.isRemoved()) {
+                    player.getServer().getPlayerManager().respawnPlayer(player, true);
+                }
+            });
             message(player, "Respawning you - start the match again.");
             return;
         }
@@ -508,7 +513,11 @@ public final class PracticeSession {
             // Join while dead (left on the death screen): respawn immediately
             // so the player never lands in the arena dead, and never resume a
             // stored match on top of it.
-            player.getServer().execute(player::requestRespawn);
+            player.getServer().execute(() -> {
+                if (!player.isRemoved()) {
+                    player.getServer().getPlayerManager().respawnPlayer(player, true);
+                }
+            });
             return;
         }
         MinecraftServer server = player.getServer();

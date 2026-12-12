@@ -81,15 +81,24 @@ public final class UnstablePVPPracticeClient implements net.fabricmc.api.ClientM
                     // integrated server finishes flushing its save before the
                     // files are renewed; kept pending until the load starts.
                     String id = pendingWorldLoad;
+                    pendingWorldLoad = null;
                     ContentData.ArenaDef arena = PracticeContent.arena(id);
-                    if (arena != null) {
+                    if (arena == null) {
+                        continue;
+                    }
+                    // A failure here must never leave the player on a black
+                    // screen: log it, drop the pending start, show the title.
+                    try {
                         WorldTemplateManager.resetArenaWorld(arena);
-                        if (WorldTemplateManager.ensureArenaWorld(arena)) {
+                        if (!WorldTemplateManager.ensureArenaWorld(arena)) {
+                            LOGGER.warn("[UVPP] Could not prepare arena world {}", id);
+                        } else {
                             WorldTemplateManager.loadArenaWorld(arena);
-                            pendingWorldLoad = null;
                         }
-                    } else {
-                        pendingWorldLoad = null;
+                    } catch (RuntimeException e) {
+                        LOGGER.error("[UVPP] Restart of arena world {} failed", id, e);
+                        pendingStart = false;
+                        client.setScreen(new net.minecraft.client.gui.screen.TitleScreen());
                     }
                 }
             }

@@ -51,7 +51,6 @@ public final class DefeatScreen extends Screen {
         // auto-start - never start again inside the used world.
         UnstablePVPPracticeClient.restartWorld(
                 arenaId, kitId, bots, UnstablePVPPracticeClient.pendingDifficulty);
-        this.client.setScreen(null);
     }
 
     @Override

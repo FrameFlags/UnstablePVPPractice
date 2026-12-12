@@ -85,9 +85,6 @@ public final class PracticeMenuScreen extends Screen {
         UnstablePVPPracticeClient.restartWorld(
                 status.arenaId(), status.kitId(), Math.max(1, status.total()), status.difficulty());
         UnstablePVPPracticeClient.status = null;
-        if (this.client != null) {
-            this.client.setScreen(null);
-        }
     }
 
     private void closeToGame() {

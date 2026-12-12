@@ -46,7 +46,7 @@ jobs:
           java: ${{ matrix.java }}
           fabric-api: ${{ matrix.api }}
           cache-mc: "false"
-          headlessmc-command: '--jvm "-DMcRuntimeGameTest=false"'
+          headlessmc-command: '--jvm "-DMcRuntimeGameTest=false -Duvpp.selftest.restart=true"'
       - name: Assert behavior marker
         if: always()
         shell: bash

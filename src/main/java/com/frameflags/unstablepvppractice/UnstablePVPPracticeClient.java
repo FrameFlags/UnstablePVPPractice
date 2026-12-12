@@ -239,6 +239,7 @@ public final class UnstablePVPPracticeClient implements net.fabricmc.api.ClientM
                         restartWorld(id, "elytra_mace", 2, pendingDifficulty);
                         pendingStart = false;
                         selftestStage = 2;
+                        armSelftestWatchdog();
                         selftestTicks = 0;
                     }
                 } else {
@@ -264,5 +265,35 @@ public final class UnstablePVPPracticeClient implements net.fabricmc.api.ClientM
             LOGGER.error("[UVPP] SELFTEST: FAIL timeout at stage {}", selftestStage);
             selftestStage = 4;
         }
+    }
+
+    /**
+     * Diagnostic fuse for the self-test: if the restart has not completed
+     * after 90 s, dump every thread's stack into the log and halt the JVM.
+     * A blocked render thread cannot run this, hence a separate daemon.
+     */
+    private static void armSelftestWatchdog() {
+        Thread watchdog = new Thread(() -> {
+            try {
+                Thread.sleep(90_000L);
+            } catch (InterruptedException interrupted) {
+                return;
+            }
+            if (selftestStage >= 4) {
+                return;
+            }
+            StringBuilder dump = new StringBuilder("[UVPP] SELFTEST: restart stuck - thread dump\n");
+            Thread.getAllStackTraces().forEach((thread, stack) -> {
+                dump.append('"').append(thread.getName()).append("\" state=")
+                        .append(thread.getState()).append('\n');
+                for (StackTraceElement frame : stack) {
+                    dump.append("    at ").append(frame).append('\n');
+                }
+            });
+            LOGGER.error(dump.toString());
+            Runtime.getRuntime().halt(0);
+        }, "uvpp-selftest-watchdog");
+        watchdog.setDaemon(true);
+        watchdog.start();
     }
 }

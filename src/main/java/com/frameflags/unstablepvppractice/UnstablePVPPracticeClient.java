@@ -206,7 +206,7 @@ public final class UnstablePVPPracticeClient implements net.fabricmc.api.ClientM
         selftestTicks++;
         switch (selftestStage) {
             case 0 -> {
-                if (selftestTicks > 20 && !PracticeContent.arenas().isEmpty()) {
+                if (selftestTicks > 60 && !PracticeContent.arenas().isEmpty()) {
                     String id = PracticeContent.arenas().iterator().next().id;
                     LOGGER.info("[UVPP] SELFTEST: opening arena {}", id);
                     restartWorld(id, "elytra_mace", 2, pendingDifficulty);

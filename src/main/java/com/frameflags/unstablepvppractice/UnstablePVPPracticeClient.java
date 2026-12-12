@@ -150,6 +150,11 @@ public final class UnstablePVPPracticeClient implements net.fabricmc.api.ClientM
         }
         pendingStart = true;
         if (client.world != null && client.player != null) {
+            // Stop the running match first: a bare disconnect saves it as a
+            // paused session, which is then restored on the next join - the
+            // "spawned into the last round" bug.
+            ClientPlayNetworking.send(new PracticeNetworking.StopMatchPayload());
+            status = null;
             pendingWorldLoad = arenaId;
             client.disconnect();
             return;
@@ -217,7 +222,7 @@ public final class UnstablePVPPracticeClient implements net.fabricmc.api.ClientM
             }
             case 1 -> {
                 if (client.world != null && client.player != null) {
-                    if (selftestTicks > 10 && !PracticeContent.arenas().isEmpty()) {
+                    if (selftestTicks > 40 && !PracticeContent.arenas().isEmpty()) {
                         String id = PracticeContent.arenas().iterator().next().id;
                         LOGGER.info("[UVPP] SELFTEST: issuing restart");
                         restartWorld(id, "elytra_mace", 2, pendingDifficulty);

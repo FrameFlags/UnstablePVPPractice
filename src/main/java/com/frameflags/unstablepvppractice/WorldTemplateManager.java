@@ -75,7 +75,10 @@ public final class WorldTemplateManager {
         }
         Path targetDir = MinecraftClient.getInstance().getLevelStorage()
                 .getSavesDirectory().resolve(arena.save_name);
-        for (String dir : new String[]{"region", "entities", "poi", "playerdata", "advancements", "stats"}) {
+        // "data" holds SavedData - including this mod's paused-match
+        // store - so a renewed arena never restores an old round.
+        for (String dir : new String[]{"region", "entities", "poi", "playerdata",
+                "advancements", "stats", "data"}) {
             Path path = targetDir.resolve(dir);
             if (!Files.isDirectory(path)) {
                 continue;

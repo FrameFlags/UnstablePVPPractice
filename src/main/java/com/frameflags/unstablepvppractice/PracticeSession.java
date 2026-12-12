@@ -165,7 +165,7 @@ public final class PracticeSession {
             // constant world pausing).
             server.execute(() -> {
                 if (!player.isRemoved()) {
-                    player.getServer().getPlayerManager().respawnPlayer(player, true);
+                    player.getServer().getPlayerManager().respawnPlayer(player, true, net.minecraft.entity.Entity.RemovalReason.KILLED);
                 }
             });
             message(player, "Respawning you - start the match again.");
@@ -515,7 +515,7 @@ public final class PracticeSession {
             // stored match on top of it.
             player.getServer().execute(() -> {
                 if (!player.isRemoved()) {
-                    player.getServer().getPlayerManager().respawnPlayer(player, true);
+                    player.getServer().getPlayerManager().respawnPlayer(player, true, net.minecraft.entity.Entity.RemovalReason.KILLED);
                 }
             });
             return;

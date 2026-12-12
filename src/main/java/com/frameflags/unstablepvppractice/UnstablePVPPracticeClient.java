@@ -34,6 +34,7 @@ public final class UnstablePVPPracticeClient implements net.fabricmc.api.ClientM
     /** Ticks spent at the title screen since the old world unloaded. */
     private static int unloadedTicks;
     private static int waitedTicks;
+    private static int pendingDisconnectTicks;
     public static boolean pendingStart = false;
 
     /** Last arena the player picked, so the level list re-opens on it. */
@@ -76,6 +77,11 @@ public final class UnstablePVPPracticeClient implements net.fabricmc.api.ClientM
                 pendingDefeatScreen = null;
             }
 
+            // Restart: disconnect only after the stop has been processed.
+            if (pendingDisconnectTicks > 0 && --pendingDisconnectTicks == 0) {
+                client.execute(client::disconnect);
+            }
+
             // Finish a map switch once the old world AND its integrated
             // server are fully gone. Deleting the save while the server is
             // still flushing it silently resurrects the old round (or leaves
@@ -92,6 +98,12 @@ public final class UnstablePVPPracticeClient implements net.fabricmc.api.ClientM
                 } else if (++unloadedTicks > 5) {
                     waitedTicks = 0;
                     renewPendingWorld(client);
+                }
+                if (waitedTicks == 200 && client.currentScreen == null) {
+                    // Ten seconds without a screen or a world: never leave the
+                    // player on a black void.
+                    LOGGER.warn("[UVPP] Restart stalled - falling back to the title screen");
+                    client.setScreen(new net.minecraft.client.gui.screen.TitleScreen());
                 }
             }
 
@@ -164,10 +176,10 @@ public final class UnstablePVPPracticeClient implements net.fabricmc.api.ClientM
             ClientPlayNetworking.send(new PracticeNetworking.StopMatchPayload());
             status = null;
             pendingWorldLoad = arenaId;
-            // Never disconnect inline from a tick or button handler: the
-            // integrated server shutdown can deadlock the calling thread.
-            // The client task queue runs it at a safe point instead.
-            client.execute(client::disconnect);
+            // Give the server time to process the stop (bot teardown is heavy)
+            // before the disconnect, and never disconnect inline from a tick
+            // or button handler - the shutdown can deadlock the caller.
+            pendingDisconnectTicks = 20;
             return;
         }
         ContentData.ArenaDef arena = PracticeContent.arena(arenaId);

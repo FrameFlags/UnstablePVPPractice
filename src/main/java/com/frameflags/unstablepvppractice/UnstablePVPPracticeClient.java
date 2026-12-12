@@ -96,6 +96,14 @@ public final class UnstablePVPPracticeClient implements net.fabricmc.api.ClientM
             }
 
             tickSelfTest(client);
+
+            // Black-screen watchdog: no world, no server and no screen can
+            // only ever be an unrecoverable black void - hand back the title.
+            if (client.world == null && client.getServer() == null
+                    && client.currentScreen == null) {
+                LOGGER.warn("[UVPP] Recovered from a black screen (no world, no screen)");
+                client.setScreen(new net.minecraft.client.gui.screen.TitleScreen());
+            }
         });
 
         // Auto-start a pending match once the practice world finishes loading.

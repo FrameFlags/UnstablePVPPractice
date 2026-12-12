@@ -222,8 +222,12 @@ public final class WorldTemplateManager {
     public static void loadArenaWorld(ContentData.ArenaDef arena) {
         MinecraftClient client = MinecraftClient.getInstance();
         LOGGER.info("[UVPP] Loading arena world: {}", arena.save_name);
-        client.createIntegratedServerLoader().start(arena.save_name, () ->
-                LOGGER.warn("[UVPP] World load cancelled or failed for {}", arena.save_name));
+        client.createIntegratedServerLoader().start(arena.save_name, () -> {
+            // A failed load must hand the player a usable screen, never an
+            // unclosable black one.
+            LOGGER.warn("[UVPP] World load cancelled or failed for {}", arena.save_name);
+            client.setScreen(new net.minecraft.client.gui.screen.TitleScreen());
+        });
     }
 
     /** True when the integrated server is already running this arena's save. */
